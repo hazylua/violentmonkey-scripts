@@ -1,29 +1,28 @@
-// Checks every userscript (*.js at the repo root):
+// Checks every userscript (*.user.js at the repo root):
 // - it parses (node --check),
 // - its ==UserScript== header has @name, @namespace, @version (x.y.z) and
 //   at least one @match or @include,
+// - @downloadURL and @updateURL point at the file's raw URL on main, so
+//   installed copies update themselves,
+// - no plain .js file sits at the root, since only .user.js installs from a link,
 // - with --base <ref>: a script changed since <ref> has a higher @version
 //   than it had there, so Violentmonkey picks up the update.
 // Exits 1 and prints one line per problem when any check fails.
 
 import { execFileSync } from 'node:child_process';
 import { readdirSync, readFileSync } from 'node:fs';
+import { listUserscripts, parseHeader, RAW_BASE } from './userscripts.mjs';
 
 const baseIndex = process.argv.indexOf('--base');
 const baseRef = baseIndex > -1 ? process.argv[baseIndex + 1] : null;
 
-const files = readdirSync('.').filter(f => f.endsWith('.js')).sort();
+const files = listUserscripts();
 const problems = [];
 
-function parseHeader(source) {
-    const m = source.match(/^\/\/ ==UserScript==\r?\n([\s\S]*?)^\/\/ ==\/UserScript==/m);
-    if (!m) return null;
-    const meta = {};
-    for (const line of m[1].split(/\r?\n/)) {
-        const kv = line.match(/^\/\/\s*@(\S+)(?:\s+(.*))?$/);
-        if (kv) (meta[kv[1]] ||= []).push((kv[2] || '').trim());
+for (const f of readdirSync('.')) {
+    if (f.endsWith('.js') && !f.endsWith('.user.js')) {
+        problems.push(`${f}: rename to .user.js so its raw URL opens Violentmonkey's install page`);
     }
-    return meta;
 }
 
 function compareVersions(a, b) {
@@ -40,7 +39,7 @@ function git(...args) {
     return execFileSync('git', args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] });
 }
 
-if (!files.length) problems.push('no .js files found at the repo root');
+if (!files.length) problems.push('no .user.js files found at the repo root');
 
 for (const file of files) {
     try {
@@ -61,6 +60,9 @@ for (const file of files) {
         if (!meta[key] || !meta[key][0]) problems.push(`${file}: missing @${key}`);
     }
     if (!meta.match && !meta.include) problems.push(`${file}: needs at least one @match or @include`);
+    for (const key of ['downloadURL', 'updateURL']) {
+        if (meta[key]?.[0] !== RAW_BASE + file) problems.push(`${file}: @${key} must be ${RAW_BASE + file}`);
+    }
 
     const version = meta.version && meta.version[0];
     if (version && !/^\d+\.\d+\.\d+$/.test(version)) {
