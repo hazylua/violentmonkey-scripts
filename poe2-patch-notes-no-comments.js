@@ -1,0 +1,48 @@
+// ==UserScript==
+// @name         PoE2 Patch Notes Without Comments
+// @namespace    poe2-patch-notes-no-comments
+// @version      1.0.0
+// @description  Hide the comments, reply form and "Show comments" link on Path of Exile 2 patch notes posts, leaving only the notes.
+// @match        https://pathofexile2.com/community/*
+// @grant        none
+// @run-at       document-start
+// @noframes
+// ==/UserScript==
+
+/*
+ * The forum is a single-page app: going from the patch notes list to a post
+ * doesn't load a new page, so the script matches all of /community/ and does
+ * its work with one stylesheet. The rules only apply to a .post that contains
+ * .patch-notes, so ordinary forum threads keep their comments. Adding the
+ * style at document-start means the comments never flash in before hiding.
+ *
+ * Hiding #comments also hides its loading indicator, so the infinite scroll
+ * that loads more comments never sees it and stops fetching.
+ */
+
+(() => {
+    'use strict';
+
+    const css = `
+        .post:has(.patch-notes) #comments,
+        .post:has(.patch-notes) .post__form,
+        .patch-notes__menu-button[href="#comments"] {
+            display: none !important;
+        }
+    `;
+
+    const style = document.createElement('style');
+    style.id = 'poe2-patch-notes-no-comments';
+    style.textContent = css;
+    // At document-start even <html> may not exist yet, so wait for it.
+    const insert = () => {
+        const parent = document.head || document.documentElement;
+        if (!parent) return false;
+        parent.appendChild(style);
+        return true;
+    };
+    if (!insert()) {
+        const observer = new MutationObserver(() => insert() && observer.disconnect());
+        observer.observe(document, { childList: true });
+    }
+})();
