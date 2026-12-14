@@ -1,12 +1,14 @@
 // ==UserScript==
 // @name         PoE2 Patch Notes Without Comments
 // @namespace    poe2-patch-notes-no-comments
-// @version      1.0.0
+// @version      1.0.1
 // @description  Hide the comments, reply form and "Show comments" link on Path of Exile 2 patch notes posts, leaving only the notes.
 // @match        https://pathofexile2.com/community/*
 // @grant        none
 // @run-at       document-start
 // @noframes
+// @downloadURL  https://raw.githubusercontent.com/hazylua/violentmonkey-scripts/main/poe2-patch-notes-no-comments.user.js
+// @updateURL    https://raw.githubusercontent.com/hazylua/violentmonkey-scripts/main/poe2-patch-notes-no-comments.user.js
 // ==/UserScript==
 
 /*

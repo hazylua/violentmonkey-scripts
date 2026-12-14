@@ -1,10 +1,12 @@
 // ==UserScript==
 // @name         PoE Trade Mercenary Skill Scanner
 // @namespace    poe-trade-skill-scanner
-// @version      1.0.0
+// @version      1.0.1
 // @description  Scan PoE trade result rows for configured skills and support gems.
 // @match        https://www.pathofexile.com/trade/*
 // @grant        none
+// @downloadURL  https://raw.githubusercontent.com/hazylua/violentmonkey-scripts/main/merc-finder.user.js
+// @updateURL    https://raw.githubusercontent.com/hazylua/violentmonkey-scripts/main/merc-finder.user.js
 // ==/UserScript==
 
 (() => {

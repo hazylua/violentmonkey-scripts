@@ -1,12 +1,14 @@
 // ==UserScript==
 // @name         b4k Archive Full Thread
 // @namespace    b4k-full-thread
-// @version      1.1.1
+// @version      1.1.2
 // @description  Join the pages of large (truncated) threads on the b4k archive into one page, and make post links and quote previews work for them again.
 // @match        https://arch.b4k.co/*
 // @match        https://arch.b4k.dev/*
 // @grant        none
 // @run-at       document-end
+// @downloadURL  https://raw.githubusercontent.com/hazylua/violentmonkey-scripts/main/b4k-full-thread.user.js
+// @updateURL    https://raw.githubusercontent.com/hazylua/violentmonkey-scripts/main/b4k-full-thread.user.js
 // ==/UserScript==
 
 /*
