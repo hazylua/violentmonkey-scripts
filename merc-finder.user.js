@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         PoE Trade Mercenary Skill Scanner
 // @namespace    poe-trade-skill-scanner
-// @version      1.0.1
+// @version      1.1.0
 // @description  Scan PoE trade result rows for configured skills and support gems.
 // @match        https://www.pathofexile.com/trade/*
 // @grant        none
@@ -195,7 +195,16 @@
     }
 
     function findMatch(row) {
+        /*
+            A row matches only if every configured target is
+            satisfied: some mercenary skill mod on the row has the
+            target's skill and all of its supports. Targets that
+            name the same skill may be satisfied by the same mod.
+        */
+
         const mods = getSkillMods(row);
+
+        const matches = [];
 
         for (const target of targets) {
 
@@ -207,6 +216,8 @@
             const wantedSupports = (target.supports || [])
                 .map(cleanSupportName)
                 .filter(Boolean);
+
+            let foundMod = null;
 
             for (const mod of mods) {
 
@@ -227,18 +238,26 @@
                 );
 
                 if (missing.length === 0) {
-
-                    return {
-                        target,
-                        skill: mod.skill,
-                        supports: mod.supports
-                            .map(cleanSupportName)
-                    };
+                    foundMod = mod;
+                    break;
                 }
             }
+
+            // This target was not satisfied by any mod on the row.
+            if (!foundMod)
+                return null;
+
+            matches.push({
+                target,
+                skill: foundMod.skill,
+                supports: foundMod.supports
+                    .map(cleanSupportName)
+            });
         }
 
-        return null;
+        return matches.length
+            ? matches
+            : null;
     }
 
 
@@ -288,11 +307,17 @@
         results.push({
             id,
 
-            skill: match.skill,
+            skill: match
+                .map(m => m.skill)
+                .join(' + '),
 
-            supports: match.supports,
+            supports: match.map(m =>
+                m.supports.length
+                    ? `${m.skill}: ${m.supports.join(', ')}`
+                    : `${m.skill}: No supports`
+            ),
 
-            target: match.target,
+            target: match.map(m => m.target),
 
             price: priceText(row),
 
@@ -1335,8 +1360,8 @@
             '12px';
 
         help.textContent =
-            'Each target matches one mercenary skill. ' +
-            'All configured supports must be present on that skill. ' +
+            'A result must have every target below. ' +
+            'For each target, the skill must be present with all of its configured supports. ' +
             'Matching ignores capitalization, whitespace differences, ' +
             'and support tier numbers.';
 
