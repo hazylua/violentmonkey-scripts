@@ -1,10 +1,3 @@
-// Builds the page served at hazylua.dev/violentmonkey-scripts/: one plain HTML
-// list of the userscripts at the repo root, read from their headers, each with an
-// Install button that opens its raw .user.js URL. Opening that URL with Violentmonkey (or
-// another userscript manager) installed shows its install page.
-//
-// Writes dist/violentmonkey-scripts/index.html. dist/ mirrors the domain's root,
-// so any static server can serve it. Run from the repo root: node scripts/build-site.mjs
 
 import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { listUserscripts, readHeader, RAW_BASE } from './userscripts.mjs';

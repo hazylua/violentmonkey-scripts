@@ -6,6 +6,29 @@ Userscripts for [Violentmonkey](https://violentmonkey.github.io/). Each `.user.j
 
 [hazylua.dev/violentmonkey-scripts](https://hazylua.dev/violentmonkey-scripts/) lists every script with an Install button. Opening a script's raw URL, such as `https://raw.githubusercontent.com/hazylua/violentmonkey-scripts/main/<name>.user.js`, does the same. Each script's `@downloadURL` and `@updateURL` point at that raw URL, so Violentmonkey updates installed copies when `@version` goes up on main.
 
+## Scripts
+
+### b4k Archive Full Thread
+
+- **Thread pages**: when the archive shows a "thread truncated" notice or splits a thread into pages, every page is fetched and the replies are put back into one page, in order. On b4k, `/board/thread/123/` answers "Threads this large can't be opened reliably" and links to `/board/chunk/123/`, whose pages are `/board/chunk/123/500/N/`. "Quoted By" backlinks are rebuilt across pages, links to posts in the thread scroll to them instead of reloading, and the post in the URL hash (`#12345`) is scrolled to once everything is in.
+- **Post pages** (`/board/post/123/`): when the archive answers with the truncation notice, the script goes to the thread with `#123` so the thread page can find the post.
+- **Quote previews**, search results included: when the quoted post isn't on the page and the archive's post API can't return it, the post is found by searching the thread's pages, and the rest of that thread is then fetched in the background so opening it is fast.
+- Fetched pages are cached in IndexedDB for 15 minutes (`CACHE_TTL_MS`). To log what the script detects, run `localStorage.b4kFullThreadDebug = '1'` in the console and reload.
+
+### PoE Trade Mercenary Skill Scanner
+
+Scans Path of Exile trade results for mercenaries carrying the skills you set in its panel. A target is a skill and its supports, such as Ice Shot with Return, Elemental Damage with Attacks, Pierce and Chain. A row matches when every target's skill is on it with all of that target's supports. Support tiers don't matter: "Return" matches "Return (Tier: 3)".
+
+### PoE2 Patch Notes Without Comments
+
+Hides comments only on posts that hold patch notes, so other forum threads keep theirs. In forum lists, Default and Compact, the "N comments" button is hidden only on items tagged Patch Notes. The style goes in at document start, so comments never flash in before hiding.
+
+### YouTube Music: Open on YouTube
+
+- **Player bar**: a button next to the like buttons links to the playing track at `www.youtube.com/watch?v=<id>`. It's a plain link, so middle click and "Copy link address" work too.
+- **Song menus**: the menu from a right click on a song or its ⋮ button gets an "Open on YouTube" item at its end. Album, playlist and artist menus are left alone.
+- A song with no music video links to the auto-generated "Provided to YouTube" upload of the track.
+
 ## Working on the scripts
 
 - `node scripts/check-userscripts.mjs` checks headers and syntax. With `--base <ref>` it also checks that every changed script bumped `@version`.

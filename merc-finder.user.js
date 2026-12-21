@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         PoE Trade Mercenary Skill Scanner
 // @namespace    poe-trade-skill-scanner
-// @version      1.1.0
+// @version      1.1.1
 // @description  Scan PoE trade result rows for configured skills and support gems.
 // @match        https://www.pathofexile.com/trade/*
 // @grant        none
@@ -16,18 +16,7 @@
     const STYLE_ID = 'poe-merc-scanner-style';
     const UI_ID = 'poe-merc-scanner-ui';
 
-    // Used only if there is no saved configuration yet.
     const DEFAULT_CONFIG = [
-        // Example:
-        // {
-        //     skill: 'Ice Shot',
-        //     supports: [
-        //         'Return',
-        //         'Elemental Damage with Attacks',
-        //         'Pierce',
-        //         'Chain'
-        //     ]
-        // }
     ];
 
     let targets = loadConfig();
@@ -40,10 +29,6 @@
 
     let audioCtx = null;
 
-
-    // ============================================================
-    // CONFIG
-    // ============================================================
 
     function loadConfig() {
         try {
@@ -68,10 +53,6 @@
     }
 
 
-    // ============================================================
-    // HELPERS
-    // ============================================================
-
     function norm(value) {
         return String(value ?? '')
             .replace(/\s+/g, ' ')
@@ -88,47 +69,6 @@
     function getRowId(row) {
         return row?.dataset?.id || null;
     }
-
-
-    // ============================================================
-    // PARSE A TRADE ROW
-    // ============================================================
-
-    /*
-        Given:
-
-        <div class="item-mod item-mod--mercenary">
-
-            <div>
-                <img ...>
-                <span>Ice Shot</span>
-            </div>
-
-            <div>
-                <span>Return</span>
-                (<span>Tier: 3</span>)
-            </div>
-
-            <div>
-                <span>Pierce</span>
-                (<span>Tier: 2</span>)
-            </div>
-
-        </div>
-
-        This produces:
-
-        {
-            skill: "Ice Shot",
-            supports: [
-                "Return (Tier: 3)",
-                "Pierce (Tier: 2)"
-            ]
-        }
-
-        We subsequently normalize support names so that
-        "Return" matches "Return (Tier: 3)".
-    */
 
     function getSkillMods(row) {
         return [
@@ -148,10 +88,6 @@
                         ?.textContent
                         ?.trim() || '';
 
-                /*
-                    The first div is the skill.
-                    Everything after that is a support.
-                */
                 const supports = blocks
                     .slice(1)
                     .map(el =>
@@ -170,37 +106,13 @@
     }
 
 
-    // ============================================================
-    // MATCHING
-    // ============================================================
-
     function cleanSupportName(value) {
-        /*
-            Converts:
-
-                "Return (Tier: 3)"
-
-            into:
-
-                "return"
-
-            Also handles things such as:
-
-                "Elemental Damage with Attacks (Tier: 2)"
-        */
-
         return norm(value)
             .replace(/\s*\(\s*tier:\s*\d+\s*\)\s*$/i, '')
             .trim();
     }
 
     function findMatch(row) {
-        /*
-            A row matches only if every configured target is
-            satisfied: some mercenary skill mod on the row has the
-            target's skill and all of its supports. Targets that
-            name the same skill may be satisfied by the same mod.
-        */
 
         const mods = getSkillMods(row);
 
@@ -221,7 +133,6 @@
 
             for (const mod of mods) {
 
-                // Skill must match exactly.
                 if (norm(mod.skill) !== wantedSkill)
                     continue;
 
@@ -229,10 +140,6 @@
                     mod.supports.map(cleanSupportName)
                 );
 
-                /*
-                    Every configured support must exist
-                    on this particular skill.
-                */
                 const missing = wantedSupports.filter(
                     support => !actualSupports.has(support)
                 );
@@ -243,7 +150,6 @@
                 }
             }
 
-            // This target was not satisfied by any mod on the row.
             if (!foundMod)
                 return null;
 
@@ -260,10 +166,6 @@
             : null;
     }
 
-
-    // ============================================================
-    // RESULT INFORMATION
-    // ============================================================
 
     function priceText(row) {
         return row
@@ -282,10 +184,6 @@
             || 'Unknown seller';
     }
 
-
-    // ============================================================
-    // HIGHLIGHT / RESULTS
-    // ============================================================
 
     function highlight(row) {
         row.classList.add('poe-merc-scan-hit');
@@ -365,10 +263,6 @@
     }
 
 
-    // ============================================================
-    // SCANNING
-    // ============================================================
-
     function sleep(ms) {
         return new Promise(resolve =>
             setTimeout(resolve, ms)
@@ -376,16 +270,6 @@
     }
 
 
-    /*
-        Wait for the trade site to load more results.
-
-        We watch both:
-
-            number of rows
-            document height
-
-        because either can change when more results are loaded.
-    */
     async function waitForMoreRows(
         previousCount,
         previousHeight,
@@ -448,10 +332,6 @@
             safety++ < 100000
         ) {
 
-            // ----------------------------------------------------
-            // Process currently loaded rows
-            // ----------------------------------------------------
-
             const rowsBefore = getRows();
 
             for (const row of rowsBefore) {
@@ -487,10 +367,6 @@
                 break;
 
 
-            // ----------------------------------------------------
-            // Scroll to bottom
-            // ----------------------------------------------------
-
             const beforeCount =
                 getRows().length;
 
@@ -514,13 +390,8 @@
             );
 
 
-            // Give the page time to reach the bottom.
             await sleep(700);
 
-
-            // ----------------------------------------------------
-            // Wait for lazy-loaded results
-            // ----------------------------------------------------
 
             const loaded =
                 await waitForMoreRows(
@@ -538,10 +409,6 @@
             }
 
 
-            // ----------------------------------------------------
-            // No more results?
-            // ----------------------------------------------------
-
             if (!loaded) {
 
                 const atBottom =
@@ -554,10 +421,6 @@
                 }
             }
 
-
-            // ----------------------------------------------------
-            // Process anything loaded while waiting
-            // ----------------------------------------------------
 
             const nowRows = getRows();
 
@@ -598,13 +461,11 @@
         }
 
 
-        // New scan = clear previous results.
         results = [];
 
         resultKeys = new Set();
 
 
-        // Remove previous highlighting.
         document
             .querySelectorAll(
                 '.poe-merc-scan-hit, ' +
@@ -691,10 +552,6 @@
     }
 
 
-    // ============================================================
-    // FINISHED JINGLE
-    // ============================================================
-
     function playFinishedJingle() {
 
         try {
@@ -763,10 +620,6 @@
         }
     }
 
-
-    // ============================================================
-    // CSS
-    // ============================================================
 
     function ensureStyle() {
 
@@ -1092,10 +945,6 @@
     }
 
 
-    // ============================================================
-    // UI
-    // ============================================================
-
     function createUI() {
 
         if (document.getElementById(UI_ID))
@@ -1154,10 +1003,6 @@
             );
     }
 
-
-    // ============================================================
-    // MODALS
-    // ============================================================
 
     function closeModal(kind) {
 
@@ -1222,10 +1067,6 @@
         );
     }
 
-
-    // ============================================================
-    // CONFIG MODAL
-    // ============================================================
 
     function openConfig() {
 
@@ -1485,10 +1326,6 @@
     }
 
 
-    // ============================================================
-    // RESULTS MODAL
-    // ============================================================
-
     function openResults() {
 
         const content =
@@ -1602,10 +1439,6 @@
         content.appendChild(actions);
     }
 
-
-    // ============================================================
-    // INITIALIZATION
-    // ============================================================
 
     function init() {
 
