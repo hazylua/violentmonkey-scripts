@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         b4k Archive Full Thread
 // @namespace    b4k-full-thread
-// @version      1.1.2
+// @version      1.1.3
 // @description  Join the pages of large (truncated) threads on the b4k archive into one page, and make post links and quote previews work for them again.
 // @match        https://arch.b4k.co/*
 // @match        https://arch.b4k.dev/*
@@ -11,41 +11,11 @@
 // @updateURL    https://raw.githubusercontent.com/hazylua/violentmonkey-scripts/main/b4k-full-thread.user.js
 // ==/UserScript==
 
-/*
- * Thread pages: when the archive shows a "thread truncated" notice or splits a
- * thread into pages, every page is fetched and the replies are put back into
- * one page, in order. On b4k, /board/thread/123/ answers "Threads this large
- * can't be opened reliably" and links to /board/chunk/123/, whose pages are
- * /board/chunk/123/500/N/. "Quoted By" backlinks are rebuilt across pages,
- * links to posts in the thread scroll to them instead of reloading, and the
- * post in the URL hash (#12345) is scrolled to once everything is in.
- *
- * Post pages (/board/post/123/): if the archive answers with the truncation
- * notice, go to the thread with #123 so the thread page can find the post.
- *
- * Quote previews anywhere (search results included): when the quoted post is
- * not on the page and the archive's post API can't return it, the post is found
- * by searching the thread's pages, and the rest of that thread is then fetched
- * in the background so opening it is fast.
- *
- * Fetched pages are cached in IndexedDB for CACHE_TTL_MS.
- * Run `localStorage.b4kFullThreadDebug = '1'` in the console and reload to log
- * what the script detects.
- */
-
 (() => {
     'use strict';
 
-    // ============================================================
-    // SETTINGS
-    // ============================================================
-
-    // Build the full thread as soon as a paginated thread is opened.
-    // When false, a button in the corner starts it instead.
     const AUTO_BUILD = true;
 
-    // After a quote preview had to search a large thread's pages, fetch the
-    // rest of that thread in the background (one page at a time).
     const PREFETCH_THREAD_AFTER_PREVIEW = true;
 
     const FETCH_CONCURRENCY = 3;
@@ -55,29 +25,18 @@
     const CACHE_TTL_MS = 15 * 60 * 1000;
     const MEMORY_CACHE_ENTRIES = 40;
     const HOVER_DELAY_MS = 80;
-    // A request that hangs would leave a preview on "Loading…" for good.
     const FETCH_TIMEOUT_MS = 30000;
 
     const ARCHIVE_HOSTS = ['arch.b4k.co', 'arch.b4k.dev'];
 
-    // Text of the notice the archive shows on threads it won't render whole.
-    // b4k shows a div.alert: "Error! Threads this large can't be opened
-    // reliably. Use the chunked method or view last 100 posts."
     const NOTICE_RE = /threads? this (?:large|big|long)|can(?:no|'|’)t be opened|chunked method|truncat|paginat|too (?:many|large|big|long)|split (?:in|into) (?:\w+ )?pages/i;
 
-    // Elements whose text never holds that notice. Posts are the big one:
-    // people do write "truncated" in posts and subjects.
     const NOTICE_SKIP = 'script, style, noscript, template, textarea, select, article, .text, #backlink, #b4kft-status, .b4kft-note';
 
-    // Path names of the archive's views of one thread. b4k splits large
-    // threads into /board/chunk/123/ (page 1) and /board/chunk/123/500/N/,
-    // where 500 is the number of posts per page.
     const THREAD_VIEWS = ['thread', 'chunk'];
 
     const PAGE_PARAMS = ['page', 'p', 'pg'];
 
-    // Formats tried when matching how the site displays post times, so posts
-    // imported from other pages can be shown the same way.
     const TIME_FORMATS = [
         'ddd dd mmm yyyy HH:MM:ss',
         'ddd mmm dd HH:MM:ss yyyy',
@@ -87,9 +46,6 @@
         'yyyy-mm-dd HH:MM:ss',
     ];
 
-    // What FoolFuuka's board.js rewrites post times to on load. Used for
-    // imported posts when the page has no post times of its own to copy
-    // (b4k's "thread too large" page has no posts at all).
     const FOOLFUUKA_TIME_FORMAT = 'ddd dd mmm yyyy HH:MM:ss';
 
     const STYLE_ID = 'b4kft-style';
@@ -102,20 +58,13 @@
 
     const DEBUG = readDebugFlag();
 
-    // FoolFuuka's own hover preview works for posts that are on the page.
-    // When its globals are visible we leave those posts to it.
     const NATIVE_PREVIEW =
         typeof window.jQuery === 'function' &&
         typeof window.backend_vars === 'object' &&
         window.backend_vars !== null;
 
-    // Set on thread pages that turned out to be paginated.
     let state = null;
 
-
-    // ============================================================
-    // LOGGING
-    // ============================================================
 
     function readDebugFlag() {
         try {
@@ -138,12 +87,6 @@
     }
 
 
-    // ============================================================
-    // POST KEYS
-    // ============================================================
-
-    // Keys match the archive's element ids: "123" for normal posts and
-    // "123_4" for ghost posts. Links sometimes spell ghost posts "123,4".
     function normKey(value) {
         const m = String(value ?? '').trim().match(/^(\d+)(?:[_,](\d+))?$/);
         if (!m) return null;
@@ -165,16 +108,11 @@
         return key.replace('_', ',');
     }
 
-    // "#123", "#p123" and "#q123" all point at post 123.
     function hashKey(hash) {
         const m = String(hash || '').match(/^#[pq]?(\d+(?:[_,]\d+)?)$/);
         return m ? normKey(m[1]) : null;
     }
 
-
-    // ============================================================
-    // URLS
-    // ============================================================
 
     function isArchiveHost(hostname) {
         return hostname === location.hostname || ARCHIVE_HOSTS.includes(hostname);
@@ -188,8 +126,6 @@
         }
     }
 
-    // Pages can link to the archive's other domain. Requests go to the domain
-    // we're on so they stay same-origin (cookies, no CORS).
     function sameOriginUrl(u) {
         const out = new URL(u.href);
         if (ARCHIVE_HOSTS.includes(out.hostname) && out.host !== location.host) {
@@ -200,7 +136,6 @@
         return out;
     }
 
-    // Comparable form of a URL: same-origin, no hash, no trailing slash.
     function urlKey(href) {
         const u = toUrl(href);
         if (!u) return '';
@@ -224,7 +159,6 @@
         return { kind: 'other' };
     }
 
-    // Which post a link points at: { board, thread (or null), key }, or null.
     function linkTarget(a) {
         const u = toUrl(a.getAttribute('href') || '');
         let board = a.dataset.board || null;
@@ -259,23 +193,15 @@
     }
 
 
-    // ============================================================
-    // PAGE STRUCTURE
-    // ============================================================
-
     function mainArea(doc) {
         return doc.querySelector('#main, [role="main"]') || doc.body;
     }
 
-    // The opening post's <article>, which also holds the replies.
     function findOp(doc, thread) {
         const el = findPostIn(doc, String(thread));
         return el && !el.matches('article.post') ? el : null;
     }
 
-    // The <article> holding the replies: the opening post, or on later pages
-    // of a split thread, an <article class="thread"> with no id. The
-    // .backlink_container one only holds the #backlink preview box.
     function findThreadArticle(doc, thread) {
         return findOp(doc, thread) || doc.querySelector('article.thread:not(.backlink_container)');
     }
@@ -295,9 +221,6 @@
         return { op, replies: scope ? findReplies(scope, thread) : [] };
     }
 
-    // The post's <article>, skipping copies in the preview box and other
-    // elements with the same id (b4k adds a hidden <span id="123"> for the
-    // post in the URL hash).
     function findPostIn(doc, key, board) {
         const ok = el => el.tagName === 'ARTICLE' && !el.closest('#backlink') &&
             !(board && el.dataset.board && el.dataset.board !== board);
@@ -308,8 +231,6 @@
         return [...doc.querySelectorAll(`article[id="${key}"]`)].find(ok) || null;
     }
 
-    // FoolFuuka puts a hidden "stub" before each reply, which takes the
-    // reply's place when someone hides it. It has to move with the reply.
     function stubOf(post) {
         const prev = post.previousElementSibling;
         const docId = post.dataset.docId;
@@ -325,13 +246,10 @@
         return { min: keys[0], max: keys[keys.length - 1] };
     }
 
-    // Elements matching `selector` that belong to `post` itself, not to replies
-    // nested inside it (the opening post's <article> wraps all replies).
     function ownElements(post, selector) {
         return [...post.querySelectorAll(selector)].filter(el => el.closest('article') === post);
     }
 
-    // The thread a post belongs to, read from its header links.
     function threadOfArticle(article) {
         if (!article) return null;
         if (article.dataset.threadNum) return article.dataset.threadNum;
@@ -359,15 +277,10 @@
     }
 
 
-    // ============================================================
-    // TRUNCATION NOTICE
-    // ============================================================
-
     const INLINE_TAGS = new Set([
         'A', 'ABBR', 'B', 'CODE', 'EM', 'FONT', 'I', 'LABEL', 'MARK', 'S', 'SMALL', 'SPAN', 'STRONG', 'U',
     ]);
 
-    // The element holding the "thread is truncated" notice, or null.
     function findNotice(doc) {
         if (!doc.body) return null;
 
@@ -392,15 +305,11 @@
         const isPageLevel = node => node === doc.body || node.matches('#main, [role="main"]');
         if (isPageLevel(el) || el.querySelector('article')) return hit.parentElement;
 
-        // Take the whole alert box when the text sits inside one, so its
-        // heading goes with it.
         const box = el.closest('.alert, .notice, .warning, .message, [role="alert"]');
         if (box && !isPageLevel(box) && !box.querySelector('article')) return box;
         return el;
     }
 
-    // The link in the notice that leads to the paginated thread. On b4k that
-    // is /board/chunk/123/; the "last 100 posts" link next to it is skipped.
     function pickNoticeLink(notice, docUrl, board, thread) {
         let anchors = [...notice.querySelectorAll('a[href]')];
         if (notice.matches('a[href]')) anchors.unshift(notice);
@@ -433,15 +342,6 @@
     }
 
 
-    // ============================================================
-    // PAGINATION
-    // ============================================================
-
-    // If `u` is one page of the thread, its page number and a URL template
-    // with "{page}" where the number goes. Understands ?page=N / ?p=N and
-    // path forms such as /board/thread/123/N/, /page/N/ and /pN/. When the
-    // path has several numbers after the thread's, the page is the last one:
-    // b4k's /board/chunk/123/500/2/ is page 2 of 500 posts each.
     function pageInfo(u, board, thread) {
         if (!isArchiveHost(u.hostname)) return null;
 
@@ -449,7 +349,6 @@
         const ti = segs.indexOf(String(thread));
         if (segs[0] !== board || ti < 1) return null;
 
-        // "/board/last/50/123/" is the "last 50 posts" view, not a page.
         if (segs.slice(1, ti).some(s => s === 'last' || /^\d+$/.test(s))) return null;
 
         const base = sameOriginUrl(u);
@@ -492,7 +391,6 @@
             segs[2] === String(thread) && !u.search;
     }
 
-    // Links to other pages of the thread, outside of posts.
     function scanPageLinks(doc, docUrl, board, thread) {
         const links = [];
 
@@ -504,14 +402,12 @@
 
             const text = a.textContent.trim();
             const textNumber = /^\d+$/.test(text) ? Number(text) : null;
-            // The current page's link is marked, e.g. <li class="active">.
             const active = textNumber !== null && !!a.closest('.active, .current, [aria-current]');
             const info = pageInfo(u, board, thread);
 
             if (info) {
                 links.push({ ...info, textNumber, active, el: a });
             } else if (textNumber === 1 && isBareThreadUrl(u, board, thread)) {
-                // Page 1 is often just the plain thread URL.
                 links.push({ n: 1, url: sameOriginUrl(u).href, template: null, textNumber, active, el: a });
             }
         }
@@ -523,14 +419,9 @@
         const pager = {
             template: null,
             urls: new Map(),
-            // False when link numbers aren't page numbers (e.g. post offsets),
-            // so missing numbers can't be filled in from the template.
             gapFill: true,
-            // doc -> number of the page its pagination marks as current.
             activePages: new WeakMap(),
 
-            // Learns page URLs from a page's links. Returns false when the
-            // page has no links to other pages.
             absorb(doc, docUrl) {
                 const links = scanPageLinks(doc, docUrl, board, thread);
                 const templated = links.filter(l => l.template);
@@ -558,9 +449,6 @@
                 return true;
             },
 
-            // The page number of a page, from its URL or else from the
-            // pagination's current-page marker (b4k's page 1 is /chunk/123/,
-            // while its link in the pagination is /chunk/123/500/1/).
             ownPageNumber(docUrl, doc = null) {
                 const u = toUrl(docUrl);
                 const info = u && pageInfo(u, board, thread);
@@ -584,10 +472,6 @@
         return pager;
     }
 
-    // Finds the pager for a thread starting from `entry` ({ doc, url }), which
-    // is either a page of the thread or the notice page that links to one.
-    // Returns { pager, first } where `first` is the page the pager came from,
-    // { pager: null, first } when the notice led to a single page, or null.
     async function discoverPager(board, thread, entry, { force = false } = {}) {
         const pager = createPager(board, thread);
         let first = entry;
@@ -602,8 +486,6 @@
             if (!pager.absorb(first.doc, first.url)) return { pager: null, first };
         }
 
-        // The page we found the links on is page 1 if nothing says otherwise:
-        // pagination usually links every page except the current one.
         let firstNumber = pager.ownPageNumber(first.url, first.doc);
         if (firstNumber === null) {
             if (!pager.urls.has(1)) pager.urls.set(1, sameOriginUrl(toUrl(first.url)).href);
@@ -615,9 +497,6 @@
         return { pager, first };
     }
 
-    // Loads every page of a thread. Returns null when the thread isn't
-    // paginated, else { pages: [{ n, doc, url }], failed: [{ n, error }] }.
-    // With keepDocs false, pages are only fetched (and cached), not returned.
     async function collectThreadPages(board, thread, entry, options = {}) {
         const {
             force = false,
@@ -646,8 +525,6 @@
             const todo = numbers.filter(n => !done.has(n) && !failed.has(n));
 
             if (!todo.length) {
-                // The last page is the one that gains posts while a thread
-                // is alive; don't trust a cached copy of it.
                 if (lastChecked) break;
                 lastChecked = true;
 
@@ -691,10 +568,6 @@
         };
     }
 
-
-    // ============================================================
-    // FETCHING AND CACHE
-    // ============================================================
 
     function createLimiter(max, gapMs = 0) {
         let active = 0;
@@ -775,8 +648,6 @@
         return dbPromise;
     }
 
-    // Runs one object-store operation. Resolves undefined when IndexedDB is
-    // unavailable (private windows, blocked storage): the cache is optional.
     async function withStore(mode, fn) {
         const db = await openDb();
         if (!db) return undefined;
@@ -817,7 +688,6 @@
         });
     }
 
-    // url key -> Promise<{ html, finalUrl }>
     const memoryCache = new Map();
 
     function rememberPage(key, promise) {
@@ -842,7 +712,6 @@
         const page = { html: await res.text(), finalUrl: res.url || url };
         cachePut(key, page);
 
-        // Post URLs redirect to their thread; remember the thread page too.
         const finalKey = urlKey(page.finalUrl);
         if (finalKey && finalKey !== key) {
             rememberPage(finalKey, Promise.resolve(page));
@@ -851,9 +720,6 @@
         return page;
     }
 
-    // Returns { doc, url, stale } for an archive page, where stale means it
-    // came from IndexedDB. The page we're on is returned as the live document
-    // instead of being fetched again.
     async function getPage(href, { force = false } = {}) {
         const url = sameOriginUrl(toUrl(href)).href;
         const key = urlKey(url);
@@ -874,12 +740,6 @@
     }
 
 
-    // ============================================================
-    // IMPORTING POSTS
-    // ============================================================
-
-    // Copies a post from a fetched page into this document, with its links
-    // and images made absolute against the page it came from.
     function importPost(el, baseUrl) {
         const copy = document.importNode(el, true);
 
@@ -892,9 +752,6 @@
             }
         }
 
-        // A post link into a split thread's page (/board/chunk/123/#456)
-        // only works on the page the post is on; the thread URL with the
-        // hash works for any of them.
         for (const a of copy.querySelectorAll('a[href*="#"]')) {
             const u = toUrl(a.getAttribute('href'), baseUrl);
             if (!u || !isArchiveHost(u.hostname) || !hashKey(u.hash)) continue;
@@ -904,7 +761,6 @@
             }
         }
 
-        // Thousands of thumbnails shouldn't all load at once.
         for (const img of copy.querySelectorAll('img')) {
             const lazySrc = img.getAttribute('data-src') || img.getAttribute('data-original');
             const src = img.getAttribute('src');
@@ -919,8 +775,6 @@
         return copy;
     }
 
-    // A detached copy of a post for hover previews. The opening post's
-    // <article> holds every reply, which a preview must not show.
     function importForPreview(el, baseUrl) {
         const copy = importPost(el, baseUrl);
         if (copy.matches('article.thread')) {
@@ -928,7 +782,6 @@
                 node.remove();
             }
         }
-        // FoolFuuka localizes the times in its previews too.
         fixImportedTimes([copy]);
         return copy;
     }
@@ -936,7 +789,6 @@
     function previewNode(el) {
         const copy = el.ownerDocument === document ? el.cloneNode(true) : document.importNode(el, true);
 
-        // Duplicate ids would make the clone look like the post itself.
         copy.removeAttribute('id');
         for (const node of copy.querySelectorAll('[id]')) node.removeAttribute('id');
 
@@ -946,7 +798,6 @@
             }
         }
 
-        // The hide-post button; FoolFuuka's own preview drops it too.
         for (const node of copy.querySelectorAll('.stub')) node.remove();
 
         copy.classList.remove('highlight', TARGET_CLASS);
@@ -975,10 +826,6 @@
         });
     }
 
-    // The site rewrites post times into local time once, on load. Imported
-    // posts miss that, so find the format the page uses (if it rewrote them)
-    // and apply it ourselves. When no format matches, times are left as the
-    // server rendered them, which is what the page shows too.
     function fixImportedTimes(posts) {
         if (!posts.length) return;
 
@@ -995,8 +842,6 @@
             if (format) break;
         }
 
-        // Nothing on the page to learn from: use FoolFuuka's format if its
-        // time rewriting is there.
         const jq = window.jQuery;
         if (!format && !samples.length && jq && jq.fn && typeof jq.fn.localize === 'function') {
             format = FOOLFUUKA_TIME_FORMAT;
@@ -1015,10 +860,6 @@
     }
 
 
-    // ============================================================
-    // BUILDING THE FULL THREAD
-    // ============================================================
-
     function ensureRepliesContainer(op) {
         const existing = op.querySelector(':scope > aside.posts') || op.querySelector('aside.posts');
         if (existing) return existing;
@@ -1029,20 +870,15 @@
         return aside;
     }
 
-    // Puts the replies from every page into the live thread, in order.
-    // Posts already on the page are kept as they are and only moved.
     function mergePages(pages) {
         const { thread } = state;
         const imported = [];
 
-        // b4k's "thread too large" page has no posts at all, so the opening
-        // post comes from page 1.
         let op = findOp(document, thread);
         if (!op) {
             const page = pages.find(p => p.doc !== document && findOp(p.doc, thread));
             if (page) {
                 op = importPost(findOp(page.doc, thread), page.url);
-                // Its replies are imported below with the other pages'.
                 for (const el of findReplies(op, thread)) {
                     const stub = stubOf(el);
                     if (stub) stub.remove();
@@ -1060,7 +896,6 @@
         }
 
         const container = ensureRepliesContainer(op);
-        // key -> [stub or null, reply]
         const posts = new Map();
 
         for (const el of findReplies(document.body, thread)) {
@@ -1121,8 +956,6 @@
         return span;
     }
 
-    // Each page only knows the backlinks between its own posts. Rebuild the
-    // "Quoted By" lists from the quotes in every post of the joined thread.
     function rebuildBacklinks(op) {
         const { board, thread } = state;
         const posts = [op, ...findReplies(op, thread)];
@@ -1176,7 +1009,6 @@
         el.dataset.b4kftHidden = '1';
     }
 
-    // The block of page links around `a`, or `a` itself.
     function paginationBlock(a) {
         const isPageLevel = el => el === document.body || el.matches('#main, [role="main"]');
         let block = a;
@@ -1189,7 +1021,6 @@
             block = a.parentElement;
         }
 
-        // Take wrappers that hold nothing but the page links along with it.
         const text = block.textContent.trim();
         while (block.parentElement && !isPageLevel(block.parentElement) &&
             block.parentElement.textContent.trim() === text) {
@@ -1292,12 +1123,6 @@
     }
 
 
-    // ============================================================
-    // GOING TO POSTS
-    // ============================================================
-
-    // Height of a fixed header at the top of the window, so the post we
-    // scroll to doesn't end up underneath it.
     function fixedHeaderOffset() {
         let offset = 0;
 
@@ -1336,8 +1161,6 @@
         return true;
     }
 
-    // Links to posts of this thread scroll to them instead of loading the
-    // thread URL again (which would bring back the truncated view).
     function onClick(event) {
         if (event.defaultPrevented || event.button !== 0) return;
         if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
@@ -1370,17 +1193,9 @@
     }
 
 
-    // ============================================================
-    // QUOTE PREVIEWS
-    // ============================================================
-
-    // "board:key" -> detached <article> in this document
     const postCache = new Map();
-    // "board:key" -> Promise<Element|null>
     const postLookups = new Map();
-    // Posts the archive's API couldn't return; don't ask again.
     const apiMisses = new Set();
-    // Threads already fetched in the background.
     const warmedThreads = new Set();
 
     async function fetchPostApi({ board, key }) {
@@ -1406,9 +1221,6 @@
         return { node: null, thread };
     }
 
-    // Works out a post's thread from /board/post/N/, which either redirects to
-    // the thread or shows the truncation notice with a link to it. b4k
-    // answers 200 with <meta http-equiv="refresh" content="0; url=...">.
     async function threadOfPost({ board, key }) {
         const page = await getPage(`${location.origin}/${board}/post/${key}/`);
 
@@ -1428,8 +1240,6 @@
         return article ? threadOfArticle(article) : null;
     }
 
-    // Finds one post in a thread by binary search over its pages, which are
-    // in post order. Returns a detached preview copy, or null.
     async function findPostInThread(board, thread, key) {
         const entry = await getPage(threadUrl(board, thread));
         let el = findPostIn(entry.doc, key, board);
@@ -1448,7 +1258,6 @@
         const seen = new Set([first.n]);
 
         if (!pager.gapFill) {
-            // Link numbers aren't page numbers; walk the known pages in order.
             for (let i = 0; i < MAX_PAGES; i++) {
                 const n = pager.numbers().find(x => !seen.has(x));
                 if (n === undefined) return null;
@@ -1464,8 +1273,6 @@
         const numbers = pager.numbers();
         const bounds = { lo: 1, hi: numbers[numbers.length - 1] || 1, hiFixed: false };
 
-        // Moves the search window past page n. False when the key falls
-        // inside page n's range but isn't on it (deleted or never archived).
         const narrow = (n, doc) => {
             const range = replyRange(doc, thread);
             if (!range || compareKeys(key, range.min) < 0) {
@@ -1473,7 +1280,6 @@
                 bounds.hiFixed = true;
             } else if (compareKeys(key, range.max) > 0) {
                 bounds.lo = n + 1;
-                // Windowed pagination may only now reveal later pages.
                 if (!bounds.hiFixed) {
                     const all = pager.numbers();
                     bounds.hi = Math.max(bounds.hi, all[all.length - 1] || 0);
@@ -1534,7 +1340,6 @@
                 return null;
             });
 
-            // Most quotes point into the thread of the post they're in.
             if (!thread) thread = threadOfArticle(link.closest('article'));
             if (!thread) return null;
 
@@ -1569,9 +1374,6 @@
         return themeColors;
     }
 
-    // #backlink is the preview box. FoolFuuka's hover handler writes into it
-    // and does nothing without it, and b4k's "thread too large" page leaves
-    // it out. Same markup as on the archive's other pages.
     function getPopup() {
         let popup = document.getElementById('backlink');
         if (!popup) {
@@ -1591,10 +1393,6 @@
         const colors = getThemeColors();
         const viewWidth = document.documentElement.clientWidth;
 
-        // #backlink is also FoolFuuka's preview box, which it positions in
-        // page coordinates. Keep its inline style so hidePopup can restore
-        // it; left as position: fixed, the site's next preview lands
-        // off-screen on a scrolled page.
         if (!popup.classList.contains('b4kft-popup')) {
             popup.dataset.b4kftStyle = popup.getAttribute('style') || '';
             popup.classList.add('b4kft-popup');
@@ -1608,23 +1406,16 @@
             zIndex: '10000',
             maxWidth: Math.min(900, viewWidth - 20) + 'px',
             background: colors.page,
-            // When a tall preview can't avoid the link, the cursor stays on
-            // the link instead of the popup.
             pointerEvents: 'none',
         });
 
         placePopup(popup, anchor);
 
-        // Images load after the popup is placed and can make it bigger.
         for (const img of popup.querySelectorAll('img')) {
             if (!img.complete) img.addEventListener('load', () => placePopup(popup, anchor), { once: true });
         }
     }
 
-    // Beside the link if it fits, else above or below it. The popup must not
-    // cover the link: the cursor would then be over the popup, the link
-    // would get mouseout, and the preview would hide and come back on every
-    // mouse move.
     function placePopup(popup, anchor) {
         if (!popup.classList.contains('b4kft-popup') || hover.link !== anchor) return;
 
@@ -1691,8 +1482,6 @@
         const onPage = findPostIn(document, target.key, target.board);
         if (onPage && NATIVE_PREVIEW && onPage.matches('article.post')) return;
 
-        // From here on the preview is ours; keep the site's handler, which
-        // would ask the API and show an error, out of it.
         event.stopImmediatePropagation();
         startPreview(a, target, onPage);
     }
@@ -1746,10 +1535,6 @@
         hidePopup();
     }
 
-
-    // ============================================================
-    // STATUS AND STYLES
-    // ============================================================
 
     const status = {
         el: null,
@@ -1867,10 +1652,6 @@
     }
 
 
-    // ============================================================
-    // INIT
-    // ============================================================
-
     function initThreadPage(here) {
         const probe = createPager(here.board, here.thread);
         const paged = probe.absorb(document, location.href);
@@ -1900,8 +1681,6 @@
         }
     }
 
-    // /board/post/N/ answered with the truncation notice instead of
-    // redirecting: go to the thread ourselves, keeping the post in the hash.
     function handlePostPage(here) {
         const notice = findNotice(document);
         if (!notice) return;
@@ -1921,10 +1700,6 @@
 
         const here = parsePagePath(location.pathname);
         if (here.kind === 'post') handlePostPage(here);
-        // The archive's chunked view (/board/chunk/123/...) is a page-by-page
-        // reading mode the user picked; it is left as it is. Its links to
-        // posts on other pages go through /board/post/N/ to the thread page,
-        // which is joined here.
         if (here.kind === 'thread' && here.view === 'thread') initThreadPage(here);
 
         document.addEventListener('mouseover', onMouseOver, true);

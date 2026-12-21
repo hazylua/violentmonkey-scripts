@@ -1,13 +1,3 @@
-// Checks every userscript (*.user.js at the repo root):
-// - it parses (node --check),
-// - its ==UserScript== header has @name, @namespace, @version (x.y.z) and
-//   at least one @match or @include,
-// - @downloadURL and @updateURL point at the file's raw URL on main, so
-//   installed copies update themselves,
-// - no plain .js file sits at the root, since only .user.js installs from a link,
-// - with --base <ref>: a script changed since <ref> has a higher @version
-//   than it had there, so Violentmonkey picks up the update.
-// Exits 1 and prints one line per problem when any check fails.
 
 import { execFileSync } from 'node:child_process';
 import { readdirSync, readFileSync } from 'node:fs';
@@ -76,7 +66,7 @@ for (const file of files) {
     try {
         oldSource = git('show', `${baseRef}:${file}`);
     } catch {
-        continue; // new file
+        continue;
     }
     if (oldSource === source) continue;
 
