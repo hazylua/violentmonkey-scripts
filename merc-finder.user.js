@@ -12,6 +12,51 @@
 (() => {
     'use strict';
 
+    const MESSAGES = {
+        "en": {
+            "mercFinder.scan.start": "Start scan",
+            "mercFinder.scan.stop": "Stop scan",
+            "mercFinder.scan.ready": "Ready",
+            "mercFinder.scan.starting": "Scanning…",
+            "mercFinder.scan.progress_one": "Scanning… {{count}} match",
+            "mercFinder.scan.progress_other": "Scanning… {{count}} matches",
+            "mercFinder.scan.stopped": "Stopped",
+            "mercFinder.scan.finished_one": "Finished: {{count}} match",
+            "mercFinder.scan.finished_other": "Finished: {{count}} matches",
+            "mercFinder.scan.noTargets": "Can't scan: no search targets.",
+            "mercFinder.config.title": "Config",
+            "mercFinder.config.targets": "Search targets",
+            "mercFinder.config.empty": "No targets",
+            "mercFinder.config.requires": "Requires: {{supports}}",
+            "mercFinder.config.anySupports": "Any supports",
+            "mercFinder.config.remove": "Remove",
+            "mercFinder.config.help": "Results with every target and all its supports, at any tier",
+            "mercFinder.config.skill": "Skill",
+            "mercFinder.config.skillExample": "Ice Shot",
+            "mercFinder.config.supports": "Supports (optional)",
+            "mercFinder.config.supportsExample": "Pierce, Faster Attacks",
+            "mercFinder.config.add": "Add target",
+            "mercFinder.results.title": "Results ({{count}})",
+            "mercFinder.results.empty": "No matches",
+            "mercFinder.results.noSupports": "No supports",
+            "mercFinder.results.skillWithoutSupports": "{{skill}}: No supports",
+            "mercFinder.results.gone": "That result is no longer on the page. Scan again.",
+            "mercFinder.results.noPrice": "Price unavailable",
+            "mercFinder.results.noSeller": "Unknown seller",
+            "mercFinder.close": "Close"
+        }
+    };
+
+    function msg(key, values = {}) {
+        const preferred = navigator.languages.flatMap(tag => [tag, tag.split('-')[0]]).find(tag => MESSAGES[tag]);
+        for (const locale of [preferred ?? 'en', 'en']) {
+            const plural = `${key}_${new Intl.PluralRules(locale).select(values.count)}`;
+            const message = MESSAGES[locale][plural] ?? MESSAGES[locale][`${key}_other`] ?? MESSAGES[locale][key];
+            if (message) return message.replace(/\{\{(\w+)\}\}/g, (_, name) => values[name]);
+        }
+        return key;
+    }
+
     const STORAGE_KEY = 'poeTradeMercScannerConfigV1';
     const STYLE_ID = 'poe-merc-scanner-style';
     const UI_ID = 'poe-merc-scanner-ui';
@@ -173,7 +218,7 @@
             ?.innerText
             ?.replace(/\s+/g, ' ')
             .trim()
-            || 'Price unavailable';
+            || msg('mercFinder.results.noPrice');
     }
 
     function sellerText(row) {
@@ -181,7 +226,7 @@
             .querySelector('.profile-link a')
             ?.textContent
             ?.trim()
-            || 'Unknown seller';
+            || msg('mercFinder.results.noSeller');
     }
 
 
@@ -212,7 +257,7 @@
             supports: match.map(m =>
                 m.supports.length
                     ? `${m.skill}: ${m.supports.join(', ')}`
-                    : `${m.skill}: No supports`
+                    : msg('mercFinder.results.skillWithoutSupports', { skill: m.skill })
             ),
 
             target: match.map(m => m.target),
@@ -234,7 +279,7 @@
 
         if (button) {
             button.textContent =
-                `Results (${results.length})`;
+                msg('mercFinder.results.title', { count: results.length });
         }
     }
 
@@ -250,7 +295,7 @@
 
         if (!row) {
             alert(
-                'That result is no longer on the page. Scan again.'
+                msg('mercFinder.results.gone')
             );
 
             return;
@@ -310,7 +355,7 @@
         if (!targets.length) {
 
             alert(
-                'Can\'t scan: no search targets.'
+                msg('mercFinder.scan.noTargets')
             );
 
             scanning = false;
@@ -320,7 +365,7 @@
             return;
         }
 
-        setStatus('Scanning…');
+        setStatus(msg('mercFinder.scan.starting'));
 
         let safety = 0;
 
@@ -383,8 +428,7 @@
             });
 
             setStatus(
-                `Scanning… ${results.length} ` +
-                `match${results.length === 1 ? '' : 'es'}`
+                msg('mercFinder.scan.progress', { count: results.length })
             );
 
 
@@ -496,7 +540,7 @@
 
         scanToken++;
 
-        setStatus('Stopped');
+        setStatus(msg('mercFinder.scan.stopped'));
 
         updateScanButton();
     }
@@ -507,8 +551,7 @@
         scanning = false;
 
         setStatus(
-            `Finished: ${results.length} ` +
-            `match${results.length === 1 ? '' : 'es'}`
+            msg('mercFinder.scan.finished', { count: results.length })
         );
 
         updateScanButton();
@@ -540,8 +583,8 @@
 
         button.textContent =
             scanning
-                ? 'Stop scan'
-                : 'Start scan';
+                ? msg('mercFinder.scan.stop')
+                : msg('mercFinder.scan.start');
 
         button.classList.toggle(
             'running',
@@ -962,19 +1005,19 @@
         ui.innerHTML = `
 
             <div id="poe-merc-scan-status">
-                Ready
+                ${msg('mercFinder.scan.ready')}
             </div>
 
             <button id="poe-merc-scan-button">
-                Start scan
+                ${msg('mercFinder.scan.start')}
             </button>
 
             <button id="poe-merc-config-button">
-                Config
+                ${msg('mercFinder.config.title')}
             </button>
 
             <button id="poe-merc-results-button">
-                Results (0)
+                ${msg('mercFinder.results.title', { count: 0 })}
             </button>
         `;
 
@@ -1075,7 +1118,7 @@
         const content =
             createModal(
                 'config',
-                'Config'
+                msg('mercFinder.config.title')
             );
 
 
@@ -1083,7 +1126,7 @@
             document.createElement('div');
 
         list.innerHTML =
-            '<h3>Search targets</h3>';
+            `<h3>${msg('mercFinder.config.targets')}</h3>`;
 
 
         function renderTargets() {
@@ -1106,7 +1149,7 @@
                     'poe-merc-empty poe-merc-target';
 
                 empty.textContent =
-                    'No targets';
+                    msg('mercFinder.config.empty');
 
                 list.appendChild(empty);
 
@@ -1149,18 +1192,18 @@
                         .textContent =
                         target.supports?.length
 
-                            ? `Requires: ${
-                                target.supports.join(', ')
-                            }`
+                            ? msg('mercFinder.config.requires', {
+                                supports: target.supports.join(', ')
+                            })
 
-                            : 'Any supports';
+                            : msg('mercFinder.config.anySupports');
 
 
                     const remove =
                         document.createElement('button');
 
                     remove.textContent =
-                        'Remove';
+                        msg('mercFinder.config.remove');
 
                     remove.style.marginTop =
                         '7px';
@@ -1203,7 +1246,7 @@
             '12px';
 
         help.textContent =
-            'Results with every target and all its supports, at any tier';
+            msg('mercFinder.config.help');
 
         content.appendChild(help);
 
@@ -1218,23 +1261,23 @@
         form.innerHTML = `
 
             <label>
-                Skill
+                ${msg('mercFinder.config.skill')}
                 <input
                     id="poe-merc-skill-input"
-                    placeholder="Ice Shot"
+                    placeholder="${msg('mercFinder.config.skillExample')}"
                 >
             </label>
 
             <label>
-                Supports (optional)
+                ${msg('mercFinder.config.supports')}
                 <input
                     id="poe-merc-support-input"
-                    placeholder="Pierce, Faster Attacks"
+                    placeholder="${msg('mercFinder.config.supportsExample')}"
                 >
             </label>
 
             <button id="poe-merc-add-target">
-                Add target
+                ${msg('mercFinder.config.add')}
             </button>
         `;
 
@@ -1313,7 +1356,7 @@
             document.createElement('button');
 
         close.textContent =
-            'Close';
+            msg('mercFinder.close');
 
 
         close.addEventListener(
@@ -1336,7 +1379,7 @@
         const content =
             createModal(
                 'results',
-                `Results (${results.length})`
+                msg('mercFinder.results.title', { count: results.length })
             );
 
 
@@ -1349,7 +1392,7 @@
                 'poe-merc-empty';
 
             empty.textContent =
-                'No matches';
+                msg('mercFinder.results.empty');
 
             content.appendChild(empty);
 
@@ -1388,7 +1431,7 @@
 
                         ? result.supports.join(' • ')
 
-                        : 'No supports';
+                        : msg('mercFinder.results.noSupports');
 
 
                 const meta =
@@ -1430,7 +1473,7 @@
             document.createElement('button');
 
         close.textContent =
-            'Close';
+            msg('mercFinder.close');
 
 
         close.addEventListener(

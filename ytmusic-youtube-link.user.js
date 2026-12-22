@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         YouTube Music: Open on YouTube
 // @namespace    ytmusic-youtube-link
-// @version      1.0.2
+// @version      1.0.3
 // @description  Add an "Open on YouTube" button to the YouTube Music player bar, and an item to song menus (right click or ⋮), linking to the song's page on youtube.com.
 // @match        https://music.youtube.com/*
 // @grant        none
@@ -14,10 +14,26 @@
 (() => {
     'use strict';
 
+    const MESSAGES = {
+        "en": {
+            "ytmusicYoutubeLink.open": "Open on YouTube"
+        }
+    };
+
+    function msg(key, values = {}) {
+        const preferred = navigator.languages.flatMap(tag => [tag, tag.split('-')[0]]).find(tag => MESSAGES[tag]);
+        for (const locale of [preferred ?? 'en', 'en']) {
+            const plural = `${key}_${new Intl.PluralRules(locale).select(values.count)}`;
+            const message = MESSAGES[locale][plural] ?? MESSAGES[locale][`${key}_other`] ?? MESSAGES[locale][key];
+            if (message) return message.replace(/\{\{(\w+)\}\}/g, (_, name) => values[name]);
+        }
+        return key;
+    }
+
     // YouTube Music enforces Trusted Types, so assigning HTML strings throws; build every element with createElement:
     // https://developer.mozilla.org/en-US/docs/Web/API/Trusted_Types_API
 
-    const LABEL = 'Open on YouTube';
+    const LABEL = msg('ytmusicYoutubeLink.open');
     const BUTTON_ID = 'ytml-player-button';
     const MENU_ITEM_CLASS = 'ytml-menu-item';
     const STYLE_ID = 'ytml-style';

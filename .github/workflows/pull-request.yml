@@ -19,5 +19,4 @@ jobs:
       - uses: hazylua/agents/checks/pull-request@main
         with:
           messages: |
-            *.user.js
-            scripts/build-site.mjs
+            locales/*.json
