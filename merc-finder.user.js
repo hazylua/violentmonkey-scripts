@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         PoE Trade Mercenary Skill Scanner
 // @namespace    poe-trade-skill-scanner
-// @version      1.1.1
+// @version      1.1.2
 // @description  Scan PoE trade result rows for configured skills and support gems.
 // @match        https://www.pathofexile.com/trade/*
 // @grant        none
@@ -250,8 +250,7 @@
 
         if (!row) {
             alert(
-                'That result is no longer present in the page DOM. ' +
-                'Run the scan again if necessary.'
+                'That result is no longer on the page. Scan again.'
             );
 
             return;
@@ -311,8 +310,7 @@
         if (!targets.length) {
 
             alert(
-                'No search targets configured. ' +
-                'Open Config and add at least one skill.'
+                'Nothing to search for. Add a skill in Config.'
             );
 
             scanning = false;
@@ -498,7 +496,7 @@
 
         scanToken++;
 
-        setStatus('Stopped.');
+        setStatus('Stopped');
 
         updateScanButton();
     }
@@ -509,8 +507,8 @@
         scanning = false;
 
         setStatus(
-            `Finished — ${results.length} ` +
-            `match${results.length === 1 ? '' : 'es'} found.`
+            `Finished: ${results.length} ` +
+            `match${results.length === 1 ? '' : 'es'}`
         );
 
         updateScanButton();
@@ -542,8 +540,8 @@
 
         button.textContent =
             scanning
-                ? 'Stop Scan'
-                : 'Start Scan';
+                ? 'Stop scan'
+                : 'Start scan';
 
         button.classList.toggle(
             'running',
@@ -845,6 +843,10 @@
                     1fr 1fr auto;
 
                 gap: 8px;
+
+                align-items: end;
+
+                font-size: 12px;
             }
 
 
@@ -960,11 +962,11 @@
         ui.innerHTML = `
 
             <div id="poe-merc-scan-status">
-                Ready.
+                Ready
             </div>
 
             <button id="poe-merc-scan-button">
-                Start Scan
+                Start scan
             </button>
 
             <button id="poe-merc-config-button">
@@ -1073,7 +1075,7 @@
         const content =
             createModal(
                 'config',
-                'Mercenary Skill Scanner — Config'
+                'Config'
             );
 
 
@@ -1104,7 +1106,7 @@
                     'poe-merc-empty poe-merc-target';
 
                 empty.textContent =
-                    'No targets configured.';
+                    'No targets yet';
 
                 list.appendChild(empty);
 
@@ -1151,7 +1153,7 @@
                                 target.supports.join(', ')
                             }`
 
-                            : 'Requires no supports';
+                            : 'Any supports';
 
 
                     const remove =
@@ -1201,10 +1203,7 @@
             '12px';
 
         help.textContent =
-            'A result must have every target below. ' +
-            'For each target, the skill must be present with all of its configured supports. ' +
-            'Matching ignores capitalization, whitespace differences, ' +
-            'and support tier numbers.';
+            'Results have every target, each with all its supports, at any support tier.';
 
         content.appendChild(help);
 
@@ -1218,18 +1217,24 @@
 
         form.innerHTML = `
 
-            <input
-                id="poe-merc-skill-input"
-                placeholder="Skill, e.g. Ice Shot"
-            >
+            <label>
+                Skill
+                <input
+                    id="poe-merc-skill-input"
+                    placeholder="Ice Shot"
+                >
+            </label>
 
-            <input
-                id="poe-merc-support-input"
-                placeholder="Supports, comma separated"
-            >
+            <label>
+                Supports (optional)
+                <input
+                    id="poe-merc-support-input"
+                    placeholder="Pierce, Faster Attacks"
+                >
+            </label>
 
             <button id="poe-merc-add-target">
-                Add
+                Add target
             </button>
         `;
 
@@ -1331,7 +1336,7 @@
         const content =
             createModal(
                 'results',
-                `Scan Results (${results.length})`
+                `Results (${results.length})`
             );
 
 
@@ -1344,7 +1349,7 @@
                 'poe-merc-empty';
 
             empty.textContent =
-                'No matches yet.';
+                'No matches yet';
 
             content.appendChild(empty);
 

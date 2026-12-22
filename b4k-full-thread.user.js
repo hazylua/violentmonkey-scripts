@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         b4k Archive Full Thread
 // @namespace    b4k-full-thread
-// @version      1.1.3
+// @version      1.1.4
 // @description  Join the pages of large (truncated) threads on the b4k archive into one page, and make post links and quote previews work for them again.
 // @match        https://arch.b4k.co/*
 // @match        https://arch.b4k.dev/*
@@ -617,7 +617,7 @@
             if (res.ok) return res;
 
             if (res.headers.get('cf-mitigated') === 'challenge') {
-                throw new Error('Cloudflare asked for a check; reload the page and try again');
+                throw new Error('Cloudflare asked for a check. Reload the page.');
             }
             if (res.status === 429 || res.status >= 500) {
                 lastError = new Error(`HTTP ${res.status}`);
@@ -1056,7 +1056,7 @@
         reload.addEventListener('click', () => buildFullThread({ force: true }));
 
         note.replaceChildren(
-            `The archive splits this thread into ${pageCount} pages; they are joined here (${replyCount} replies). `,
+            `${replyCount} replies from ${pageCount} pages `,
             reload
         );
     }
@@ -1064,7 +1064,7 @@
     async function buildFullThread({ force = false } = {}) {
         if (state.building) return;
         state.building = true;
-        status.show('Large thread: looking for its pages…');
+        status.show('Looking for the other pages…');
 
         try {
             const result = await collectThreadPages(
@@ -1074,13 +1074,13 @@
                 {
                     force,
                     refreshLast: true,
-                    onProgress: (done, total) => status.show(`Large thread: loaded ${done} of ${total} pages…`),
+                    onProgress: (done, total) => status.show(`Loaded ${done} of ${total} pages…`),
                 }
             );
 
             if (!result) {
                 if (state.paged) {
-                    status.show('Large thread: could not work out the URLs of its other pages.', { error: true });
+                    status.show("Couldn't find this thread's other pages. Reload the page.", { error: true });
                 } else {
                     debug('notice found but no way to the other pages; leaving the page alone');
                     status.hide();
@@ -1101,19 +1101,19 @@
             if (result.failed.length) {
                 const total = result.pages.length + result.failed.length;
                 status.show(
-                    `Large thread: ${result.failed.length} of ${total} pages failed to load ` +
+                    `${result.failed.length} of ${total} pages failed to load ` +
                     `(${result.failed[0].error.message}).` +
                     (jumped ? '' : ` >>${displayKey(key)} may be on one of them.`),
                     { error: true, actions: [{ label: 'Retry', run: () => buildFullThread() }] }
                 );
             } else if (!jumped) {
-                status.show(`Large thread: >>${displayKey(key)} is not in this thread.`, { error: true });
+                status.show(`>>${displayKey(key)} isn't in this thread.`, { error: true });
             } else {
-                status.show(`Large thread: showing all ${replies} replies from ${result.pages.length} pages.`, { hideAfter: 5000 });
+                status.hide();
             }
         } catch (error) {
             warn(error);
-            status.show(`Large thread: ${error.message}`, {
+            status.show(`Couldn't join the pages: ${error.message}`, {
                 error: true,
                 actions: [{ label: 'Retry', run: () => buildFullThread() }],
             });
@@ -1182,7 +1182,7 @@
         if (state.building && t.thread === state.thread) {
             event.preventDefault();
             state.pendingJump = t.key;
-            status.show(`Large thread: will go to >>${displayKey(t.key)} once all pages are in…`);
+            status.show(`Going to >>${displayKey(t.key)} when all pages have loaded…`);
         }
     }
 
@@ -1518,8 +1518,8 @@
             if (token !== hover.token) return;
 
             if (node) showPopup(previewNode(node), a);
-            else if (error) showPopup(popupMessage(`Could not load ${label}: ${error.message}`, true), a);
-            else showPopup(popupMessage(`${label} was not found.`, true), a);
+            else if (error) showPopup(popupMessage(`Couldn't load ${label}: ${error.message}`, true), a);
+            else showPopup(popupMessage(`${label} wasn't found.`, true), a);
         }, HOVER_DELAY_MS);
     }
 
@@ -1675,7 +1675,7 @@
         if (AUTO_BUILD) {
             buildFullThread();
         } else {
-            status.show('This thread is split into pages.', {
+            status.show('This thread is split into pages', {
                 actions: [{ label: 'Load all pages', run: () => buildFullThread() }],
             });
         }

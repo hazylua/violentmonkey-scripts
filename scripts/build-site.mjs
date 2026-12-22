@@ -29,7 +29,7 @@ const html = `<!DOCTYPE html>
 </head>
 <body>
   <h1>violentmonkey-scripts</h1>
-  <p>Userscripts for <a href="https://violentmonkey.github.io/">Violentmonkey</a>. With Violentmonkey installed, press Install to open its install page. Installed scripts update themselves from the <a href="https://github.com/hazylua/violentmonkey-scripts">repository</a>'s main branch.</p>
+  <p>Userscripts for <a href="https://violentmonkey.github.io/">Violentmonkey</a>. Install that first.</p>
   <ul>
 ${items.join('\n')}
   </ul>
