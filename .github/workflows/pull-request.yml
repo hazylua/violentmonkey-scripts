@@ -17,3 +17,6 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: hazylua/agents/checks/pull-request@main
+        with:
+          messages: |
+            locales/*.json

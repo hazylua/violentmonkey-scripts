@@ -1,6 +1,7 @@
 
 import { execFileSync } from 'node:child_process';
 import { readdirSync, readFileSync } from 'node:fs';
+import { bucketOf, keyProblems, loadLocales, writeMessages } from './messages.mjs';
 import { listUserscripts, parseHeader, RAW_BASE } from './userscripts.mjs';
 
 const baseIndex = process.argv.indexOf('--base');
@@ -8,6 +9,7 @@ const baseRef = baseIndex > -1 ? process.argv[baseIndex + 1] : null;
 
 const files = listUserscripts();
 const problems = [];
+const locales = loadLocales();
 
 for (const f of readdirSync('.')) {
     if (f.endsWith('.js') && !f.endsWith('.user.js')) {
@@ -44,6 +46,12 @@ for (const file of files) {
     if (!meta) {
         problems.push(`${file}: no // ==UserScript== ... // ==/UserScript== header`);
         continue;
+    }
+
+    const bucket = bucketOf(file);
+    problems.push(...keyProblems(source, bucket, locales).map(p => `${file}: ${p}`));
+    if (writeMessages(source, bucket, locales) !== source) {
+        problems.push(`${file}: messages differ from locales/; run node scripts/write-messages.mjs`);
     }
 
     for (const key of ['name', 'namespace', 'version']) {

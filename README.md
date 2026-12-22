@@ -31,7 +31,11 @@ Hides comments only on posts that hold patch notes, so other forum threads keep 
 
 ## Working on the scripts
 
-- `node scripts/check-userscripts.mjs` checks headers and syntax. With `--base <ref>` it also checks that every changed script bumped `@version`.
+- Interface text is in `locales/en.json`, grouped by script (`merc-finder.user.js` reads `mercFinder.*`), with the install page under `installPage`. Code refers to it by key: `msg('mercFinder.scan.start')`. After an edit, run `node scripts/write-messages.mjs` and bump the script's `@version`.
+- An installed script is a single file, so that command copies each script's messages into its `MESSAGES` object and its `@description`. Don't edit those two by hand. `@name` stays in the script, because Violentmonkey identifies an installed script by it.
+- A translation is another file in `locales/`, such as `locales/pt-BR.json`. Scripts use the browser's language and fall back to English for each missing message.
+- `node scripts/check-userscripts.mjs` checks headers, syntax, and that every message is used, defined and copied into its script. With `--base <ref>` it also checks that every changed script bumped `@version`.
+- `node --test scripts/*.test.mjs` runs the tests of the message scripts.
 - `node scripts/build-site.mjs` builds the install page into `dist/violentmonkey-scripts/index.html` from the scripts' headers.
 - `.github/workflows/deploy.yml` builds and deploys the page to Cloudflare (`tools/cloudflare/`) on every push to main.
 

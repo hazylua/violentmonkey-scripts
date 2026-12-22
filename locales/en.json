@@ -1,0 +1,92 @@
+{
+  "installPage": {
+    "title": "violentmonkey-scripts",
+    "intro": "Userscripts for <link>Violentmonkey</link>. Install that first.",
+    "details": "Version {{version}}. Runs on: {{sites}}",
+    "install": "Install",
+    "source": "Source"
+  },
+  "b4kFullThread": {
+    "description": "Join the pages of large (truncated) threads on the b4k archive into one page, and make post links and quote previews work for them again.",
+    "status": {
+      "findingPages": "Looking for the other pages…",
+      "loadedPages": "Loaded {{done}} of {{total}} pages…",
+      "findingPost": "Loading every page to find {{post}}…",
+      "split": "This thread is split into pages",
+      "loadAll": "Load all pages",
+      "retry": "Retry",
+      "close": "Close"
+    },
+    "note": {
+      "summary_one": "{{count}} reply from {{pages}} pages",
+      "summary_other": "{{count}} replies from {{pages}} pages",
+      "reload": "Reload pages"
+    },
+    "preview": {
+      "loading": "Loading {{post}}…",
+      "failed": "Couldn't load {{post}}: {{cause}}",
+      "notFound": "{{post}} wasn't found."
+    },
+    "errors": {
+      "pagesNotFound": "Couldn't find this thread's other pages. Reload the page.",
+      "pagesFailed": "{{failed}} of {{total}} pages failed to load ({{cause}}).",
+      "pagesFailedWithPost": "{{failed}} of {{total}} pages failed to load ({{cause}}). {{post}} may be on one of them.",
+      "postNotInThread": "{{post}} isn't in this thread.",
+      "joinFailed": "Couldn't join the pages: {{cause}}"
+    },
+    "causes": {
+      "noPageUrl": "no URL for page {{page}}",
+      "cloudflare": "Cloudflare asked for a check. Reload the page.",
+      "httpStatus": "HTTP {{status}}",
+      "requestFailed": "request failed",
+      "noOpeningPost": "could not find the opening post on any page"
+    },
+    "quotedBy": "Quoted By:"
+  },
+  "mercFinder": {
+    "description": "Scan PoE trade result rows for configured skills and support gems.",
+    "scan": {
+      "start": "Start scan",
+      "stop": "Stop scan",
+      "ready": "Ready",
+      "starting": "Scanning…",
+      "progress_one": "Scanning… {{count}} match",
+      "progress_other": "Scanning… {{count}} matches",
+      "stopped": "Stopped",
+      "finished_one": "Finished: {{count}} match",
+      "finished_other": "Finished: {{count}} matches",
+      "noTargets": "Can't scan: no search targets."
+    },
+    "config": {
+      "title": "Config",
+      "targets": "Search targets",
+      "empty": "No targets",
+      "requires": "Requires: {{supports}}",
+      "anySupports": "Any supports",
+      "remove": "Remove",
+      "help": "Results with every target and all its supports, at any tier",
+      "skill": "Skill",
+      "skillExample": "Ice Shot",
+      "supports": "Supports (optional)",
+      "supportsExample": "Pierce, Faster Attacks",
+      "add": "Add target"
+    },
+    "results": {
+      "title": "Results ({{count}})",
+      "empty": "No matches",
+      "noSupports": "No supports",
+      "skillWithoutSupports": "{{skill}}: No supports",
+      "gone": "That result is no longer on the page. Scan again.",
+      "noPrice": "Price unavailable",
+      "noSeller": "Unknown seller"
+    },
+    "close": "Close"
+  },
+  "poe2PatchNotesNoComments": {
+    "description": "Hide the comments, reply form and \"Show comments\" link on Path of Exile 2 patch notes posts, leaving only the notes, and the comment count under patch notes in forum lists."
+  },
+  "ytmusicYoutubeLink": {
+    "description": "Add an \"Open on YouTube\" button to the YouTube Music player bar, and an item to song menus (right click or ⋮), linking to the song's page on youtube.com.",
+    "open": "Open on YouTube"
+  }
+}

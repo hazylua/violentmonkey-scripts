@@ -20,8 +20,9 @@ jobs:
         with:
           node-version: 22
 
-      - name: Check syntax, headers and version bumps
+      - name: Check syntax, headers, messages and version bumps
         run: |
+          node --test scripts/*.test.mjs
           if [ "${{ github.event_name }}" = "pull_request" ]; then
             node scripts/check-userscripts.mjs --base "origin/${{ github.base_ref }}"
           else

@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         b4k Archive Full Thread
 // @namespace    b4k-full-thread
-// @version      1.1.3
+// @version      1.1.4
 // @description  Join the pages of large (truncated) threads on the b4k archive into one page, and make post links and quote previews work for them again.
 // @match        https://arch.b4k.co/*
 // @match        https://arch.b4k.dev/*
@@ -13,6 +13,45 @@
 
 (() => {
     'use strict';
+
+    const MESSAGES = {
+        "en": {
+            "b4kFullThread.status.findingPages": "Looking for the other pages…",
+            "b4kFullThread.status.loadedPages": "Loaded {{done}} of {{total}} pages…",
+            "b4kFullThread.status.findingPost": "Loading every page to find {{post}}…",
+            "b4kFullThread.status.split": "This thread is split into pages",
+            "b4kFullThread.status.loadAll": "Load all pages",
+            "b4kFullThread.status.retry": "Retry",
+            "b4kFullThread.status.close": "Close",
+            "b4kFullThread.note.summary_one": "{{count}} reply from {{pages}} pages",
+            "b4kFullThread.note.summary_other": "{{count}} replies from {{pages}} pages",
+            "b4kFullThread.note.reload": "Reload pages",
+            "b4kFullThread.preview.loading": "Loading {{post}}…",
+            "b4kFullThread.preview.failed": "Couldn't load {{post}}: {{cause}}",
+            "b4kFullThread.preview.notFound": "{{post}} wasn't found.",
+            "b4kFullThread.errors.pagesNotFound": "Couldn't find this thread's other pages. Reload the page.",
+            "b4kFullThread.errors.pagesFailed": "{{failed}} of {{total}} pages failed to load ({{cause}}).",
+            "b4kFullThread.errors.pagesFailedWithPost": "{{failed}} of {{total}} pages failed to load ({{cause}}). {{post}} may be on one of them.",
+            "b4kFullThread.errors.postNotInThread": "{{post}} isn't in this thread.",
+            "b4kFullThread.errors.joinFailed": "Couldn't join the pages: {{cause}}",
+            "b4kFullThread.causes.noPageUrl": "no URL for page {{page}}",
+            "b4kFullThread.causes.cloudflare": "Cloudflare asked for a check. Reload the page.",
+            "b4kFullThread.causes.httpStatus": "HTTP {{status}}",
+            "b4kFullThread.causes.requestFailed": "request failed",
+            "b4kFullThread.causes.noOpeningPost": "could not find the opening post on any page",
+            "b4kFullThread.quotedBy": "Quoted By:"
+        }
+    };
+
+    function msg(key, values = {}) {
+        const preferred = navigator.languages.flatMap(tag => [tag, tag.split('-')[0]]).find(tag => MESSAGES[tag]);
+        for (const locale of [preferred ?? 'en', 'en']) {
+            const plural = `${key}_${new Intl.PluralRules(locale).select(values.count)}`;
+            const message = MESSAGES[locale][plural] ?? MESSAGES[locale][`${key}_other`] ?? MESSAGES[locale][key];
+            if (message) return message.replace(/\{\{(\w+)\}\}/g, (_, name) => values[name]);
+        }
+        return key;
+    }
 
     const AUTO_BUILD = true;
 
@@ -104,8 +143,8 @@
         return an - bn || as - bs;
     }
 
-    function displayKey(key) {
-        return key.replace('_', ',');
+    function postLabel(key) {
+        return '>>' + key.replace('_', ',');
     }
 
     function hashKey(hash) {
@@ -545,7 +584,7 @@
             await Promise.all(todo.map(n => schedule(async () => {
                 const url = pager.urlFor(n);
                 if (!url) {
-                    failed.set(n, new Error('no URL for page ' + n));
+                    failed.set(n, new Error(msg('b4kFullThread.causes.noPageUrl', { page: n })));
                     return;
                 }
                 try {
@@ -617,16 +656,16 @@
             if (res.ok) return res;
 
             if (res.headers.get('cf-mitigated') === 'challenge') {
-                throw new Error('Cloudflare asked for a check; reload the page and try again');
+                throw new Error(msg('b4kFullThread.causes.cloudflare'));
             }
             if (res.status === 429 || res.status >= 500) {
-                lastError = new Error(`HTTP ${res.status}`);
+                lastError = new Error(msg('b4kFullThread.causes.httpStatus', { status: res.status }));
                 continue;
             }
-            throw new Error(`HTTP ${res.status}`);
+            throw new Error(msg('b4kFullThread.causes.httpStatus', { status: res.status }));
         }
 
-        throw lastError || new Error('request failed');
+        throw lastError || new Error(msg('b4kFullThread.causes.requestFailed'));
     }
 
     let dbPromise = null;
@@ -892,7 +931,7 @@
             } else {
                 op = findThreadArticle(document, thread);
             }
-            if (!op) throw new Error('could not find the opening post on any page');
+            if (!op) throw new Error(msg('b4kFullThread.causes.noOpeningPost'));
         }
 
         const container = ensureRepliesContainer(op);
@@ -938,7 +977,7 @@
         a.dataset.backlink = 'true';
         a.dataset.board = board;
         a.dataset.post = from;
-        a.textContent = '>>' + displayKey(from);
+        a.textContent = postLabel(from);
         return a;
     }
 
@@ -948,7 +987,7 @@
         const span = document.createElement('span');
         span.className = 'post_backlink';
         span.dataset.post = key;
-        wrapper.append('Quoted By: ', span);
+        wrapper.append(msg('b4kFullThread.quotedBy') + ' ', span);
 
         const text = ownElements(post, '.text')[0];
         if (text) text.before(wrapper);
@@ -1052,11 +1091,11 @@
 
         const reload = document.createElement('button');
         reload.type = 'button';
-        reload.textContent = 'Reload pages';
+        reload.textContent = msg('b4kFullThread.note.reload');
         reload.addEventListener('click', () => buildFullThread({ force: true }));
 
         note.replaceChildren(
-            `The archive splits this thread into ${pageCount} pages; they are joined here (${replyCount} replies). `,
+            msg('b4kFullThread.note.summary', { count: replyCount, pages: pageCount }) + ' ',
             reload
         );
     }
@@ -1064,7 +1103,7 @@
     async function buildFullThread({ force = false } = {}) {
         if (state.building) return;
         state.building = true;
-        status.show('Large thread: looking for its pages…');
+        status.show(msg('b4kFullThread.status.findingPages'));
 
         try {
             const result = await collectThreadPages(
@@ -1074,13 +1113,13 @@
                 {
                     force,
                     refreshLast: true,
-                    onProgress: (done, total) => status.show(`Large thread: loaded ${done} of ${total} pages…`),
+                    onProgress: (done, total) => status.show(msg('b4kFullThread.status.loadedPages', { done, total })),
                 }
             );
 
             if (!result) {
                 if (state.paged) {
-                    status.show('Large thread: could not work out the URLs of its other pages.', { error: true });
+                    status.show(msg('b4kFullThread.errors.pagesNotFound'), { error: true });
                 } else {
                     debug('notice found but no way to the other pages; leaving the page alone');
                     status.hide();
@@ -1099,23 +1138,27 @@
             const jumped = key ? jumpToPost(key) : true;
 
             if (result.failed.length) {
-                const total = result.pages.length + result.failed.length;
+                const values = {
+                    failed: result.failed.length,
+                    total: result.pages.length + result.failed.length,
+                    cause: result.failed[0].error.message,
+                };
                 status.show(
-                    `Large thread: ${result.failed.length} of ${total} pages failed to load ` +
-                    `(${result.failed[0].error.message}).` +
-                    (jumped ? '' : ` >>${displayKey(key)} may be on one of them.`),
-                    { error: true, actions: [{ label: 'Retry', run: () => buildFullThread() }] }
+                    jumped
+                        ? msg('b4kFullThread.errors.pagesFailed', values)
+                        : msg('b4kFullThread.errors.pagesFailedWithPost', { ...values, post: postLabel(key) }),
+                    { error: true, actions: [{ label: msg('b4kFullThread.status.retry'), run: () => buildFullThread() }] }
                 );
             } else if (!jumped) {
-                status.show(`Large thread: >>${displayKey(key)} is not in this thread.`, { error: true });
+                status.show(msg('b4kFullThread.errors.postNotInThread', { post: postLabel(key) }), { error: true });
             } else {
-                status.show(`Large thread: showing all ${replies} replies from ${result.pages.length} pages.`, { hideAfter: 5000 });
+                status.hide();
             }
         } catch (error) {
             warn(error);
-            status.show(`Large thread: ${error.message}`, {
+            status.show(msg('b4kFullThread.errors.joinFailed', { cause: error.message }), {
                 error: true,
-                actions: [{ label: 'Retry', run: () => buildFullThread() }],
+                actions: [{ label: msg('b4kFullThread.status.retry'), run: () => buildFullThread() }],
             });
         } finally {
             state.building = false;
@@ -1182,7 +1225,7 @@
         if (state.building && t.thread === state.thread) {
             event.preventDefault();
             state.pendingJump = t.key;
-            status.show(`Large thread: will go to >>${displayKey(t.key)} once all pages are in…`);
+            status.show(msg('b4kFullThread.status.findingPost', { post: postLabel(t.key) }));
         }
     }
 
@@ -1502,8 +1545,8 @@
             return;
         }
 
-        const label = '>>' + displayKey(target.key);
-        showPopup(popupMessage(`Loading ${label}…`), a);
+        const post = postLabel(target.key);
+        showPopup(popupMessage(msg('b4kFullThread.preview.loading', { post })), a);
 
         hover.timer = setTimeout(async () => {
             let node = null;
@@ -1518,8 +1561,8 @@
             if (token !== hover.token) return;
 
             if (node) showPopup(previewNode(node), a);
-            else if (error) showPopup(popupMessage(`Could not load ${label}: ${error.message}`, true), a);
-            else showPopup(popupMessage(`${label} was not found.`, true), a);
+            else if (error) showPopup(popupMessage(msg('b4kFullThread.preview.failed', { post, cause: error.message }), true), a);
+            else showPopup(popupMessage(msg('b4kFullThread.preview.notFound', { post }), true), a);
         }, HOVER_DELAY_MS);
     }
 
@@ -1563,7 +1606,7 @@
             const close = document.createElement('button');
             close.type = 'button';
             close.textContent = '×';
-            close.title = 'Close';
+            close.title = msg('b4kFullThread.status.close');
             close.addEventListener('click', () => this.hide());
             this.el.append(close);
 
@@ -1675,8 +1718,8 @@
         if (AUTO_BUILD) {
             buildFullThread();
         } else {
-            status.show('This thread is split into pages.', {
-                actions: [{ label: 'Load all pages', run: () => buildFullThread() }],
+            status.show(msg('b4kFullThread.status.split'), {
+                actions: [{ label: msg('b4kFullThread.status.loadAll'), run: () => buildFullThread() }],
             });
         }
     }
