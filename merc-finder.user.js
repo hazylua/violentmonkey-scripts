@@ -310,7 +310,7 @@
         if (!targets.length) {
 
             alert(
-                'Nothing to search for. Add a skill in Config.'
+                'Can\'t scan: no search targets.'
             );
 
             scanning = false;
@@ -1106,7 +1106,7 @@
                     'poe-merc-empty poe-merc-target';
 
                 empty.textContent =
-                    'No targets yet';
+                    'No targets';
 
                 list.appendChild(empty);
 
@@ -1203,7 +1203,7 @@
             '12px';
 
         help.textContent =
-            'Results have every target, each with all its supports, at any support tier.';
+            'Results with every target and all its supports, at any tier';
 
         content.appendChild(help);
 
@@ -1349,7 +1349,7 @@
                 'poe-merc-empty';
 
             empty.textContent =
-                'No matches yet';
+                'No matches';
 
             content.appendChild(empty);
 

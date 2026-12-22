@@ -1182,7 +1182,7 @@
         if (state.building && t.thread === state.thread) {
             event.preventDefault();
             state.pendingJump = t.key;
-            status.show(`Going to >>${displayKey(t.key)} when all pages have loaded…`);
+            status.show(`Loading every page to find >>${displayKey(t.key)}…`);
         }
     }
 
