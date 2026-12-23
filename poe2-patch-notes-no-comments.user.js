@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         PoE2 Patch Notes Without Comments
 // @namespace    poe2-patch-notes-no-comments
-// @version      1.1.2
-// @description  Hide the comments, reply form and "Show comments" link on Path of Exile 2 patch notes posts, leaving only the notes, and the comment count under patch notes in forum lists.
+// @version      1.1.3
+// @description  Hide the comments on Path of Exile 2 patch notes, and their comment counts in forum lists.
 // @match        https://pathofexile2.com/community/*
 // @grant        none
 // @run-at       document-start

@@ -1,13 +1,13 @@
 {
   "installPage": {
     "title": "violentmonkey-scripts",
-    "intro": "Userscripts for <link>Violentmonkey</link>. Install that first.",
+    "intro": "Install <link>Violentmonkey</link> first.",
     "details": "Version {{version}}. Runs on: {{sites}}",
     "install": "Install",
     "source": "Source"
   },
   "b4kFullThread": {
-    "description": "Join the pages of large (truncated) threads on the b4k archive into one page, and make post links and quote previews work for them again.",
+    "description": "Show long b4k threads on one page, with working post links and quote previews.",
     "status": {
       "findingPages": "Looking for the other pages…",
       "loadedPages": "Loaded {{done}} of {{total}} pages…",
@@ -44,7 +44,7 @@
     "quotedBy": "Quoted By:"
   },
   "mercFinder": {
-    "description": "Scan PoE trade result rows for configured skills and support gems.",
+    "description": "Find mercenaries on the Path of Exile 1 trade site by their skills and supports.",
     "scan": {
       "start": "Start scan",
       "stop": "Stop scan",
@@ -64,7 +64,7 @@
       "requires": "Requires: {{supports}}",
       "anySupports": "Any supports",
       "remove": "Remove",
-      "help": "Results with every target and all its supports, at any tier",
+      "help": "The scan finds results that have every skill listed here, with all its supports at any tier.",
       "skill": "Skill",
       "skillExample": "Ice Shot",
       "supports": "Supports (optional)",
@@ -83,10 +83,10 @@
     "close": "Close"
   },
   "poe2PatchNotesNoComments": {
-    "description": "Hide the comments, reply form and \"Show comments\" link on Path of Exile 2 patch notes posts, leaving only the notes, and the comment count under patch notes in forum lists."
+    "description": "Hide the comments on Path of Exile 2 patch notes, and their comment counts in forum lists."
   },
   "ytmusicYoutubeLink": {
-    "description": "Add an \"Open on YouTube\" button to the YouTube Music player bar, and an item to song menus (right click or ⋮), linking to the song's page on youtube.com.",
+    "description": "Add an \"Open on YouTube\" button to the YouTube Music player bar and song menus.",
     "open": "Open on YouTube"
   }
 }
