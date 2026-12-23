@@ -76,7 +76,7 @@
       "empty": "No matches",
       "noSupports": "No supports",
       "skillWithoutSupports": "{{skill}}: No supports",
-      "gone": "That result is no longer on the page. Scan again.",
+      "gone": "No longer on the page. Scan again.",
       "noPrice": "Price unavailable",
       "noSeller": "Unknown seller"
     },

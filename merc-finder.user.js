@@ -1,7 +1,7 @@
 // ==UserScript==
 // @name         PoE Trade Mercenary Skill Scanner
 // @namespace    poe-trade-skill-scanner
-// @version      1.1.3
+// @version      1.1.4
 // @description  Find mercenaries on the Path of Exile 1 trade site by their skills and supports.
 // @match        https://www.pathofexile.com/trade/*
 // @grant        none
@@ -40,7 +40,7 @@
             "mercFinder.results.empty": "No matches",
             "mercFinder.results.noSupports": "No supports",
             "mercFinder.results.skillWithoutSupports": "{{skill}}: No supports",
-            "mercFinder.results.gone": "That result is no longer on the page. Scan again.",
+            "mercFinder.results.gone": "No longer on the page. Scan again.",
             "mercFinder.results.noPrice": "Price unavailable",
             "mercFinder.results.noSeller": "Unknown seller",
             "mercFinder.close": "Close"
@@ -289,14 +289,12 @@
         );
     }
 
-    function scrollToResult(result) {
+    function scrollToResult(result, item) {
 
         const row = rowStillExists(result.id);
 
         if (!row) {
-            alert(
-                msg('mercFinder.results.gone')
-            );
+            showResultGone(item);
 
             return;
         }
@@ -304,6 +302,29 @@
         highlight(row);
 
         closeModal('results');
+    }
+
+
+    function showResultGone(item) {
+
+        if (item.querySelector('.gone'))
+            return;
+
+        const gone =
+            document.createElement('div');
+
+        gone.className =
+            'gone';
+
+        gone.setAttribute(
+            'role',
+            'alert'
+        );
+
+        gone.textContent =
+            msg('mercFinder.results.gone');
+
+        item.appendChild(gone);
     }
 
 
@@ -354,7 +375,7 @@
 
         if (!targets.length) {
 
-            alert(
+            setStatus(
                 msg('mercFinder.scan.noTargets')
             );
 
@@ -502,6 +523,8 @@
             return;
         }
 
+
+        closeModal('results');
 
         results = [];
 
@@ -976,6 +999,16 @@
             }
 
 
+            .poe-merc-result .gone {
+
+                color: #f0a090;
+
+                font-size: 12px;
+
+                margin-top: 6px;
+            }
+
+
             .poe-merc-empty {
 
                 color: #888;
@@ -1004,7 +1037,7 @@
 
         ui.innerHTML = `
 
-            <div id="poe-merc-scan-status">
+            <div id="poe-merc-scan-status" role="status">
                 ${msg('mercFinder.scan.ready')}
             </div>
 
@@ -1326,6 +1359,11 @@
                     saveConfig();
 
 
+                    if (!scanning && targets.length === 1) {
+                        setStatus(msg('mercFinder.scan.ready'));
+                    }
+
+
                     form
                         .querySelector(
                             '#poe-merc-skill-input'
@@ -1453,7 +1491,7 @@
 
                 item.addEventListener(
                     'click',
-                    () => scrollToResult(result)
+                    () => scrollToResult(result, item)
                 );
 
 
