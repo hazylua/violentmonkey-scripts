@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         PoE Trade Mercenary Skill Scanner
 // @namespace    poe-trade-skill-scanner
-// @version      1.1.2
-// @description  Scan PoE trade result rows for configured skills and support gems.
+// @version      1.1.3
+// @description  Find mercenaries on the Path of Exile 1 trade site by their skills and supports.
 // @match        https://www.pathofexile.com/trade/*
 // @grant        none
 // @downloadURL  https://raw.githubusercontent.com/hazylua/violentmonkey-scripts/main/merc-finder.user.js
@@ -30,7 +30,7 @@
             "mercFinder.config.requires": "Requires: {{supports}}",
             "mercFinder.config.anySupports": "Any supports",
             "mercFinder.config.remove": "Remove",
-            "mercFinder.config.help": "Results with every target and all its supports, at any tier",
+            "mercFinder.config.help": "The scan finds results that have every skill listed here, with all its supports at any tier.",
             "mercFinder.config.skill": "Skill",
             "mercFinder.config.skillExample": "Ice Shot",
             "mercFinder.config.supports": "Supports (optional)",

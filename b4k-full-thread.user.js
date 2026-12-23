@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         b4k Archive Full Thread
 // @namespace    b4k-full-thread
-// @version      1.1.4
-// @description  Join the pages of large (truncated) threads on the b4k archive into one page, and make post links and quote previews work for them again.
+// @version      1.1.5
+// @description  Show long b4k threads on one page, with working post links and quote previews.
 // @match        https://arch.b4k.co/*
 // @match        https://arch.b4k.dev/*
 // @grant        none

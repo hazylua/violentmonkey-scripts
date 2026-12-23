@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         YouTube Music: Open on YouTube
 // @namespace    ytmusic-youtube-link
-// @version      1.0.3
-// @description  Add an "Open on YouTube" button to the YouTube Music player bar, and an item to song menus (right click or ⋮), linking to the song's page on youtube.com.
+// @version      1.0.4
+// @description  Add an "Open on YouTube" button to the YouTube Music player bar and song menus.
 // @match        https://music.youtube.com/*
 // @grant        none
 // @inject-into  auto
