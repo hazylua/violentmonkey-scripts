@@ -2,7 +2,7 @@
 // @name         Dustloop Move Image Zoom
 // @namespace    dustloop-move-image-zoom
 // @version      1.0.0
-// @description  Zoom move images on Dustloop character pages instead of opening the image's page.
+// @description  See a move's images at full size without leaving its Dustloop character page.
 // @match        https://*.dustloop.com/w/*
 // @grant        none
 // @noframes
