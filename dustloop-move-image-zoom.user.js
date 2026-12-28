@@ -64,6 +64,7 @@
             font-size: 16px;
             line-height: 1.5;
             text-align: center;
+            white-space: pre-line;
         }
         #${DIALOG_ID} p:empty {
             display: none;
@@ -91,6 +92,7 @@
         }
         html:has(#${DIALOG_ID}[open]) {
             overflow: hidden;
+            scrollbar-gutter: stable;
         }
     `;
 
@@ -103,8 +105,8 @@
     }
 
     function captionOf(link) {
-        const captions = link.closest('.attack-gallery-image').querySelectorAll('figcaption, .thumbcaption');
-        return [...captions].map(caption => caption.textContent.trim()).filter(Boolean).join(' ');
+        const caption = link.closest('figure')?.nextElementSibling;
+        return caption?.matches('.thumbcaption') ? caption.innerText.trim() : '';
     }
 
     function createDialog() {
@@ -125,7 +127,7 @@
         dialog.append(image, caption, error, close);
         dialog.addEventListener('click', () => dialog.close());
         document.body.append(dialog);
-        return { dialog, image, caption, error };
+        return { dialog, image, caption, error, original: null };
     }
 
     let viewer = null;
@@ -135,6 +137,7 @@
         const { dialog, image, caption, error } = viewer;
         const original = new Image();
         original.src = originalUrl(thumbnail.src);
+        viewer.original = original;
 
         caption.textContent = captionOf(link);
         error.textContent = '';
@@ -143,13 +146,11 @@
         dialog.setAttribute('aria-label', image.alt);
         dialog.showModal();
 
-        const shownThumbnail = image.src;
-        const stillShown = () => dialog.open && image.src === shownThumbnail;
         try {
             await original.decode();
-            if (stillShown()) image.src = original.src;
+            if (viewer.original === original) image.src = original.src;
         } catch {
-            if (stillShown()) error.textContent = msg('dustloopMoveImageZoom.loadFailed');
+            if (viewer.original === original) error.textContent = msg('dustloopMoveImageZoom.loadFailed');
         }
     }
 
