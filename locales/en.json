@@ -43,6 +43,11 @@
     },
     "quotedBy": "Quoted By:"
   },
+  "dustloopMoveImageZoom": {
+    "description": "See a move's images at full size without leaving its Dustloop character page.",
+    "close": "Close",
+    "loadFailed": "The full-size image didn't load."
+  },
   "mercFinder": {
     "description": "Find mercenaries on the Path of Exile 1 trade site by their skills and supports.",
     "scan": {

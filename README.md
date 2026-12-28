@@ -15,6 +15,10 @@ Userscripts for [Violentmonkey](https://violentmonkey.github.io/). Each `.user.j
 - **Quote previews**, search results included: when the quoted post isn't on the page and the archive's post API can't return it, the post is found by searching the thread's pages, and the rest of that thread is then fetched in the background so opening it is fast.
 - Fetched pages are cached in IndexedDB for 15 minutes (`CACHE_TTL_MS`). To log what the script detects, run `localStorage.b4kFullThreadDebug = '1'` in the console and reload.
 
+### Dustloop Move Image Zoom
+
+On [Dustloop](https://www.dustloop.com/) character pages, such as [Raven's](https://www.dustloop.com/w/GGXRD-R2/Raven), clicking a move's image or hitbox shows the original file over the page, as large as the window allows, with its caption. Click anywhere or press Esc to close it. Ctrl+click and middle click still open the image's page.
+
 ### PoE Trade Mercenary Skill Scanner
 
 Scans Path of Exile trade results for mercenaries carrying the skills you set in its panel. A target is a skill and its supports, such as Ice Shot with Return, Elemental Damage with Attacks, Pierce and Chain. A row matches when every target's skill is on it with all of that target's supports. Support tiers don't matter: "Return" matches "Return (Tier: 3)".
