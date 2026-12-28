@@ -44,7 +44,7 @@
             margin: 0;
             padding: 16px;
             border: 0;
-            background: rgb(0 0 0 / 0.88);
+            background: rgb(0 0 0 / 0.94);
             color: #fff;
             cursor: zoom-out;
         }
