@@ -1,7 +1,7 @@
 
-import { mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { copyFileSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
 import { DEFAULT_LOCALE, loadLocales } from './messages.mjs';
-import { listUserscripts, readHeader, RAW_BASE } from './userscripts.mjs';
+import { ICON, listUserscripts, readHeader, RAW_BASE } from './userscripts.mjs';
 
 const SOURCE_BASE = 'https://github.com/hazylua/violentmonkey-scripts/blob/main/';
 const OUT_DIR = 'dist/violentmonkey-scripts';
@@ -42,6 +42,7 @@ const html = `<!DOCTYPE html>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>${msg('installPage.title')}</title>
+  <link rel="icon" type="image/svg+xml" href="${ICON}">
 </head>
 <body>
   <h1>${msg('installPage.title')}</h1>
@@ -56,4 +57,5 @@ ${items.join('\n')}
 rmSync('dist', { recursive: true, force: true });
 mkdirSync(OUT_DIR, { recursive: true });
 writeFileSync(`${OUT_DIR}/index.html`, html);
+copyFileSync(ICON, `${OUT_DIR}/${ICON}`);
 console.log(`wrote ${OUT_DIR}/index.html with ${items.length} script(s)`);

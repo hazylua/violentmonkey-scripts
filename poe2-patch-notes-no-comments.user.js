@@ -1,8 +1,9 @@
 // ==UserScript==
 // @name         PoE2 Patch Notes Without Comments
 // @namespace    poe2-patch-notes-no-comments
-// @version      1.1.3
+// @version      1.1.4
 // @description  Hide the comments on Path of Exile 2 patch notes, and their comment counts in forum lists.
+// @icon         https://raw.githubusercontent.com/hazylua/violentmonkey-scripts/main/icon.svg
 // @match        https://pathofexile2.com/community/*
 // @grant        none
 // @run-at       document-start

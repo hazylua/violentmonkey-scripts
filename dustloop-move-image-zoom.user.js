@@ -1,8 +1,9 @@
 // ==UserScript==
 // @name         Dustloop Move Image Zoom
 // @namespace    dustloop-move-image-zoom
-// @version      1.0.0
+// @version      1.0.1
 // @description  See a move's images at full size without leaving its Dustloop character page.
+// @icon         https://raw.githubusercontent.com/hazylua/violentmonkey-scripts/main/icon.svg
 // @match        https://*.dustloop.com/w/*
 // @grant        none
 // @noframes
