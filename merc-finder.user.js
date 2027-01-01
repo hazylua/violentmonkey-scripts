@@ -1,8 +1,9 @@
 // ==UserScript==
 // @name         PoE Trade Mercenary Skill Scanner
 // @namespace    poe-trade-skill-scanner
-// @version      1.1.4
+// @version      1.1.5
 // @description  Find mercenaries on the Path of Exile 1 trade site by their skills and supports.
+// @icon         https://raw.githubusercontent.com/hazylua/violentmonkey-scripts/main/icon.svg
 // @match        https://www.pathofexile.com/trade/*
 // @grant        none
 // @downloadURL  https://raw.githubusercontent.com/hazylua/violentmonkey-scripts/main/merc-finder.user.js

@@ -1,8 +1,8 @@
 
 import { execFileSync } from 'node:child_process';
-import { readdirSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { bucketOf, keyProblems, loadLocales, writeMessages } from './messages.mjs';
-import { listUserscripts, parseHeader, RAW_BASE } from './userscripts.mjs';
+import { ICON, listUserscripts, parseHeader, RAW_BASE } from './userscripts.mjs';
 
 const baseIndex = process.argv.indexOf('--base');
 const baseRef = baseIndex > -1 ? process.argv[baseIndex + 1] : null;
@@ -32,6 +32,7 @@ function git(...args) {
 }
 
 if (!files.length) problems.push('no .user.js files found at the repo root');
+if (!existsSync(ICON)) problems.push(`no ${ICON} at the repo root`);
 
 for (const file of files) {
     try {
@@ -54,7 +55,7 @@ for (const file of files) {
         problems.push(`${file}: messages differ from locales/; run node scripts/write-messages.mjs`);
     }
 
-    for (const key of ['name', 'namespace', 'version']) {
+    for (const key of ['name', 'namespace', 'version', 'icon']) {
         if (!meta[key] || !meta[key][0]) problems.push(`${file}: missing @${key}`);
     }
     if (!meta.match && !meta.include) problems.push(`${file}: needs at least one @match or @include`);

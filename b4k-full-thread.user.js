@@ -1,8 +1,9 @@
 // ==UserScript==
 // @name         b4k Archive Full Thread
 // @namespace    b4k-full-thread
-// @version      1.1.5
+// @version      1.1.6
 // @description  Show long b4k threads on one page, with working post links and quote previews.
+// @icon         https://raw.githubusercontent.com/hazylua/violentmonkey-scripts/main/icon.svg
 // @match        https://arch.b4k.co/*
 // @match        https://arch.b4k.dev/*
 // @grant        none

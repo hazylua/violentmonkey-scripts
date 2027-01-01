@@ -2,6 +2,7 @@
 import { readdirSync, readFileSync } from 'node:fs';
 
 export const RAW_BASE = 'https://raw.githubusercontent.com/hazylua/violentmonkey-scripts/main/';
+export const ICON = 'icon.svg';
 
 export function listUserscripts(dir = '.') {
     return readdirSync(dir).filter(f => f.endsWith('.user.js')).sort();
