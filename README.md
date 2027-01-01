@@ -33,6 +33,14 @@ Hides comments only on posts that hold patch notes, so other forum threads keep 
 - **Song menus**: the menu from a right click on a song or its ⋮ button gets an "Open on YouTube" item at its end. Album, playlist and artist menus are left alone.
 - A song with no music video links to the auto-generated "Provided to YouTube" upload of the track.
 
+### YouTube Keep Position
+
+YouTube's links to a video's data expire after some hours. When the player asks for more and gets refused, it drops the video, goes black, loads it again and can start several seconds back. This script puts the video back where you paused it.
+
+- While the player reloads, the frame you paused on stays over it instead of the black screen.
+- Videos that ended, live streams and ads are left alone. If you seek during the reload, your seek wins.
+- It can't stop the reload itself, so pressing play after a long break may still take a moment.
+
 ## Working on the scripts
 
 - Interface text is in `locales/en.json`, grouped by script (`merc-finder.user.js` reads `mercFinder.*`), with the install page under `installPage`. Code refers to it by key: `msg('mercFinder.scan.start')`. After an edit, run `node scripts/write-messages.mjs` and bump the script's `@version`.

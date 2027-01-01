@@ -90,6 +90,9 @@
   "poe2PatchNotesNoComments": {
     "description": "Hide the comments on Path of Exile 2 patch notes, and their comment counts in forum lists."
   },
+  "youtubeKeepPosition": {
+    "description": "Stay where you paused when YouTube reloads a video that sat idle."
+  },
   "ytmusicYoutubeLink": {
     "description": "Add an \"Open on YouTube\" button to the YouTube Music player bar and song menus.",
     "open": "Open on YouTube"
